@@ -123,4 +123,4 @@ npm run test:e2e    # המשחק עצמו בדפדפן
 - מעבר משמירה של הגרסה הראשונה.
 - שום דבר לא חורג מרוחב המסך, ואין שגיאות בקונסול.
 
-אפשר להריץ אותן גם אוטומטית ב-GitHub Actions (`.github/workflows/test.yml`).
+ב-GitHub Actions (`.github/workflows/test.yml`) הבדיקות רצות אוטומטית על כל דחיפה.
