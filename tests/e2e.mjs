@@ -101,14 +101,23 @@ await scenario('first start: home screen, daily gift, nothing overflows the phon
   check(!g.login && g.fe > r.fe, 'gift adds feathers and closes');
 });
 
-await scenario('tutorial: a new player learns the three rules on tiny boards, then level 1 opens', async () => {
-  const r = await run(`await closeGifts();$('h-car').click();await sleep(400);const open=!$('tut').hidden,cells=()=>[...document.querySelectorAll('#tut-b .c')];
-    cells()[0].click();await sleep(200);const wrong=$('tut-fb').textContent;
-    for(const k of [14,13,7]){cells()[k].click();await sleep(200);if($('tut-go').hidden)return{open,wrong,stuck:k};$('tut-go').click();await sleep(300)}
-    await sleep(800);return{open,wrong,closed:$('tut').hidden,view:document.body.dataset.v,seen:store().tut}`);
+await scenario('tutorial: mark × where an owl cannot sit, then double tap the one cell left; level 1 opens after', async () => {
+  const r = await run(`await closeGifts();$('h-car').click();await sleep(400);const open=!$('tut').hidden,cell=k=>document.querySelector('#tut-b .c[data-i="'+k+'"]');
+    const dbl2=async k=>{cell(k).click();await sleep(60);cell(k).click();await sleep(250)};
+    cell(0).click();await sleep(400);const outside=$('tut-fb').textContent;
+    const lessons=[[[12,13,15],14,0],[[10,14,15],13,12],[[4,5,6],7,15]],out={open,outside,xs:[],glow:[],wrongOwl:''};
+    for(const [xs,ans,bad] of lessons){
+      for(const k of xs){cell(k).click();await sleep(420)}
+      out.xs.push(document.querySelectorAll('#tut-b .c svg.x').length);out.glow.push(cell(ans).classList.contains('tp'));
+      if(!out.wrongOwl){await dbl2(bad);out.wrongOwl=$('tut-fb').textContent;await sleep(300)}
+      await dbl2(ans);if($('tut-go').hidden)return{...out,stuck:ans};$('tut-go').click();await sleep(300)}
+    await sleep(800);return{...out,closed:$('tut').hidden,view:document.body.dataset.v,seen:store().tut}`);
   check(r.open, 'the tutorial opens on the first press of the main button');
-  check(r.wrong.length > 5, 'a wrong tap explains why: ' + r.wrong);
-  check(!r.stuck, 'each lesson accepts its answer (stuck at ' + r.stuck + ')');
+  check(/מתמקדים/.test(r.outside), 'a tap outside the outlined cells explains where to look: ' + r.outside);
+  check(r.xs.join() === '3,3,3', 'the player marks × on the impossible cells in each lesson: ' + r.xs);
+  check(r.glow.every(Boolean), 'once the × are in, the right cell glows');
+  check(/המהבהבת/.test(r.wrongOwl), 'a wrong owl points to the glowing cell with a reason: ' + r.wrongOwl);
+  check(!r.stuck, 'each lesson accepts its owl (stuck at ' + r.stuck + ')');
   check(r.closed && r.view === 'game' && r.seen === 1, 'after the last lesson, level 1 opens and the tutorial is remembered');
 });
 
@@ -214,9 +223,10 @@ await scenario('daily puzzle: solve it, streak counts, then it leaves the home s
 
 await scenario('random game: pick 8×8 hard, get an 8×8 board', async () => {
   const r = await run(`$('h-rnd').click();await sleep(300);document.querySelector('#rp-n [data-n="8"]').click();document.querySelector('#rp-d [data-d="2"]').click();$('rp-go').click();await sleep(1500);
-    return{cells:cellsEl().length,sub:$('g-sub').textContent}`);
+    return{cells:cellsEl().length,sub:$('g-sub').textContent,fill:$('board').getBoundingClientRect().width/innerWidth}`);
   check(r.cells === 64, '8×8 board, got ' + r.cells);
   check(/קשה/.test(r.sub), 'labelled hard');
+  check(r.fill > .88, 'a large board uses almost the whole phone width (' + Math.round(r.fill * 100) + '%)');
 });
 
 await scenario('path, album, rewards and help screens open and close', async () => {
