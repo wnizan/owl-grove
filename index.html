@@ -97,6 +97,28 @@ h1{font:400 clamp(26px,5.4vw,48px)/1.05 "Secular One",Rubik,sans-serif;margin:0;
 .mini svg{width:28px;height:28px}
 .mini small{opacity:.7;font-size:12px}
 
+/* calm home */
+.brand p{display:none}
+#homev .hwrap{max-width:440px;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:14px;padding-top:0}
+#homev .hero{padding-top:0}
+#homev .hero-owl{width:min(40vw,190px)}
+#homev .bubble{position:relative;inset:auto;margin:0 0 8px;max-width:260px;text-align:center}
+#homev .bubble::after{inset-inline-start:calc(50% - 7px)}
+#homev .career{justify-items:center;text-align:center;padding:16px 20px 16px;gap:4px}
+#homev .career b{font-size:clamp(36px,10vw,46px)}
+#homev .career .pbar{width:66%;height:8px;margin-top:6px}
+.dayb{position:relative;border:0;border-radius:999px;min-height:62px;background:linear-gradient(#7aa6f2,#4673d6);color:#fff;font:700 21px Rubik,sans-serif;box-shadow:0 6px 0 #2c4f9c,0 14px 26px #0005;cursor:pointer;transition:transform .1s,box-shadow .1s}
+.dayb:active{transform:translateY(4px);box-shadow:0 2px 0 #2c4f9c}
+.dayb .dot{top:12px;inset-inline-end:24px;box-shadow:0 0 0 2px #5f8ee6}
+#homev .cd{justify-self:center;margin-top:-4px;background:var(--s1);color:var(--mute)}
+.rndb{justify-self:center;border:0;background:none;color:#d9e8d6;min-height:44px;padding:0 18px;border-radius:999px;cursor:pointer;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.rndb:hover{background:#ffffff10}
+.hnav{display:flex;justify-content:center;gap:clamp(12px,5vw,28px);margin-top:4px}
+.hnav button{position:relative;background:none;border:0;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);min-width:58px}
+.hnav svg{width:50px;height:50px;padding:12px;border-radius:50%;background:var(--s1);box-shadow:0 4px 0 #0e2a1d}
+.hnav button:hover svg{background:var(--s2)}
+.hnav .dot{top:0;inset-inline-end:6px}
+
 /* game screen */
 #gamev{padding-top:max(10px,env(safe-area-inset-top,0px))}
 .game{max-width:1240px;margin:0 auto;display:grid;gap:10px 36px;grid-template-areas:"top" "board" "ctrl";justify-content:center;grid-template-columns:minmax(0,540px);padding-block:0 24px}
@@ -195,7 +217,7 @@ body.day .daily{display:block}
 
 /* rules */
 .rules{background:var(--cream);color:#26180c;padding-block:clamp(30px,4vw,60px)}
-body[data-v=game] .rules,body[data-v=game] footer{display:none}
+#helpv .rules h2{display:none}
 .rules .in{max-width:1100px;margin:0 auto}
 .rules h2{font:400 clamp(26px,4vw,38px)/1.1 "Secular One",Rubik,sans-serif;margin:0 0 20px}
 .rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px 28px}
@@ -464,35 +486,27 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
   <svg id="woods" viewBox="0 0 1200 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 </header>
 
-<!-- home -->
+<!-- home: one main action, one daily action, everything else as small icons -->
 <section id="homev" class="pad">
   <div class="hwrap">
     <div class="hero">
       <div class="glow"></div>
+      <div class="bubble" id="hbub"></div>
       <svg class="hero-owl" viewBox="0 0 100 100" aria-hidden="true"><use href="#owl"/></svg>
       <div class="branch"></div>
-      <div class="bubble" id="hbub"></div>
-      <div class="hscore">
-        <span><svg viewBox="0 0 24 24" width="18" height="18"><use href="#ic-trophy"/></svg>ניקוד <b id="h-score">0</b></span>
-        <span><svg viewBox="0 0 48 48" width="18" height="18" fill="#ffc531"><use href="#star"/></svg>כוכבים <b id="h-stars">0</b></span>
-      </div>
     </div>
     <div class="hbtns">
-      <button class="career" id="h-car">
-        <span class="c1"><span><span class="tag">קריירה</span><b id="hc-t">שלב 1</b><small id="hc-s"></small></span><span class="play"><svg viewBox="0 0 24 24"><path d="M16.5 5.5v13L6 12z"/></svg></span></span>
-        <span class="c2"><span class="pbar"><i id="hc-p"></i></span><span id="hc-pp"></span></span>
-      </button>
-      <div class="hrow">
-        <button class="tile day" id="h-day"><svg class="ti" viewBox="0 0 24 24"><use href="#ic-cal"/></svg><b>חידה יומית</b><small id="hd-s"></small><span class="cd" id="hd-cd" hidden><svg viewBox="0 0 24 24"><use href="#ic-clock"/></svg><span id="hd-t"></span></span><i class="dot" id="hd-dot"></i></button>
-        <button class="tile" id="h-rnd"><svg class="ti" viewBox="0 0 24 24"><use href="#ic-dice"/></svg><b>משחק אקראי</b><small id="hr-s">בוחרים גודל וקושי ומשחקים לוח חדש</small></button>
-      </div>
-      <div class="hrow4">
-        <button class="mini" id="h-path"><svg viewBox="0 0 24 24"><use href="#ic-map"/></svg>מסלול</button>
-        <button class="mini" id="h-alb"><svg viewBox="0 0 24 24"><use href="#ic-album"/></svg><span>אוסף <small id="ha-c"></small></span></button>
-        <button class="mini" id="h-rew"><svg viewBox="0 0 24 24"><use href="#ic-gift"/></svg>פרסים<i class="dot" id="hw-dot" hidden></i></button>
-        <button class="mini" id="h-help"><svg viewBox="0 0 24 24"><use href="#ic-help"/></svg>איך משחקים</button>
-      </div>
+      <button class="career" id="h-car"><b id="hc-t">שלב 1</b><small id="hc-s"></small><span class="pbar"><i id="hc-p"></i></span></button>
+      <button class="dayb" id="h-day"><span id="hd-b">חידה יומית</span><i class="dot" id="hd-dot"></i></button>
+      <span class="cd" id="hd-cd"><svg viewBox="0 0 24 24"><use href="#ic-clock"/></svg><span id="hd-t"></span></span>
+      <button class="rndb" id="h-rnd">משחק אקראי</button>
     </div>
+    <nav class="hnav" aria-label="עוד">
+      <button id="h-path"><svg viewBox="0 0 24 24"><use href="#ic-map"/></svg>מסלול</button>
+      <button id="h-alb"><svg viewBox="0 0 24 24"><use href="#ic-album"/></svg>אוסף</button>
+      <button id="h-rew"><svg viewBox="0 0 24 24"><use href="#ic-gift"/></svg>פרסים<i class="dot" id="hw-dot" hidden></i></button>
+      <button id="h-help"><svg viewBox="0 0 24 24"><use href="#ic-help"/></svg>איך משחקים</button>
+    </nav>
   </div>
 </section>
 
@@ -536,6 +550,12 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
   </div>
 </main>
 
+<div class="view" id="helpv" hidden>
+  <div class="vh pad">
+    <button class="hb" id="hback" aria-label="חזרה"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <h2>איך משחקים</h2>
+  </div>
+  <div class="vs">
 <section class="rules pad" id="rules">
   <div class="in">
     <h2>איך משחקים</h2>
@@ -545,7 +565,7 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
       <div><svg id="r3" viewBox="0 0 96 96" aria-hidden="true"></svg><span><h3>בלי לגעת</h3><p>ינשופים לא יושבים צמודים, גם לא באלכסון. ינשוף במקום שגוי עולה לב.</p></span></div>
     </div>
     <div class="how">
-      <span><b>הקשה</b> מחליפה בין ריק, × וינשוף</span>
+      <span><b>הקשה</b> מסמנת ×, והקשה נוספת מוחקת</span><span><b>הקשה כפולה</b> מושיבה ינשוף</span>
       <span><b>גרירה</b> מסמנת × או מוחקת ×</span>
       <span><b>כל לוח</b> פתיר בהיגיון בלבד, בלי ניחושים</span>
       <span><b>קריירה:</b> הלוחות גדלים והחשיבה נעשית מתוחכמת יותר ככל שמתקדמים</span>
@@ -561,6 +581,8 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
   </div>
 </section>
 <footer class="pad">ההתקדמות והאוסף נשמרים במכשיר שבו משחקים. אחרי ההתקנה המשחק עובד גם בלי אינטרנט.</footer>
+  </div>
+</div>
 
 <!-- celebration -->
 <div class="ov win" id="win" hidden>
@@ -689,7 +711,6 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
     <label class="opt"><span>צלילים</span><input type="checkbox" id="o-snd"></label>
     <label class="opt" id="o-vib-row"><span>רטט</span><input type="checkbox" id="o-vib"></label>
     <label class="opt"><span>כרטיס חוקים במשחק</span><input type="checkbox" id="o-rules"></label>
-    <div class="opt"><span>הקשה ראשונה<small>מה מופיע בהקשה על משבצת ריקה</small></span><div class="seg" role="group" aria-label="הקשה ראשונה"><button id="f-x">×</button><button id="f-o">ינשוף</button></div></div>
     <button class="lnk" id="help">איך משחקים</button>
     <button class="lnk danger" id="reset">איפוס כל ההתקדמות</button>
     <button class="btn pri" id="close-set">סגירה</button>
@@ -841,7 +862,7 @@ const shiftDay=(o,k)=>{const d=new Date(o.y,o.m,o.d+k);return{y:d.getFullYear(),
 const chapter=L=>{const c=Math.floor((L-1)/10);return{num:c+1,name:CHAPTERS[c%CHAPTERS.length]}};
 
 /* economy */
-const ECON={hearts:3,hintStart:5,hintPrice:40,freezePrice:60,packPrice:120,rarePackPrice:260,heartsPrice:30,chestEvery:5,cardChance:.35,luckyChance:.15,
+const ECON={hearts:3,hintStart:5,hintPrice:40,freezePrice:60,packPrice:120,rarePackPrice:260,heartsPrice:30,chestEvery:5,packGoal:12,luckyChance:.15,
   base:{5:10,6:15,7:20,8:25,9:35}};
 const LOGIN=[{fe:10,h:1},{fe:20,h:1},{fe:0,h:2},{fe:30,h:2},{fe:20,h:2,card:'r'},{fe:50,h:3},{fe:100,h:4,card:'e',fz:1}];
 const QUESTS=[
@@ -878,10 +899,21 @@ function note(f,d=.4,vol=.12,type='sine',delay=0){if(!S.snd)return;try{
   const o2=ac.createOscillator(),g2=ac.createGain();o2.frequency.setValueAtTime(f*2,n);g2.gain.value=.22;o2.connect(g2).connect(g);o2.start(n);o2.stop(n+d*.6)}catch(e){}}
 const PENTA=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760];
 const buzz=p=>{if(S.vib&&canVib)try{navigator.vibrate(p)}catch(e){}};
+/* pencil and eraser: filtered noise. An × is two quick pencil strokes; erasing is one soft, lower rub. */
+let noiseBuf=null;
+function scratch(parts){if(!S.snd)return;try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  if(!noiseBuf){const len=Math.floor(ac.sampleRate*.3);noiseBuf=ac.createBuffer(1,len,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1}
+  for(const p of parts){const src=ac.createBufferSource();src.buffer=noiseBuf;src.playbackRate.value=p.rate*(.92+Math.random()*.16);
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=p.f*(.9+Math.random()*.2);bp.Q.value=p.q;
+    const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=p.hp;
+    const g=ac.createGain(),n=ac.currentTime+p.at;
+    g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(p.v,n+.01);g.gain.setValueAtTime(p.v*.8,n+p.d*.6);g.gain.exponentialRampToValueAtTime(.0001,n+p.d);
+    src.connect(bp).connect(hp).connect(g).connect(ac.destination);src.start(n,Math.random()*.15,p.d+.02)}}catch(e){}}
 const sfx={
   owl(i=0){note(PENTA[Math.min(i,9)],.5,.13);buzz(8)},
-  x(){note(1760,.05,.022)},
-  clear(){note(440,.12,.04)},
+  x(){scratch([{at:0,d:.06,f:3400,q:1.3,hp:1500,v:.11,rate:1},{at:.075,d:.065,f:4100,q:1.3,hp:1500,v:.1,rate:1.1}]);buzz(4)},
+  clear(){scratch([{at:0,d:.11,f:1100,q:.8,hp:500,v:.07,rate:.7}])},
   bad(){note(311.13,.25,.1,'triangle');note(233.08,.4,.1,'triangle',.15);buzz([30,50,30])},
   win(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>note(f,.7,.1,'sine',i*.12));[523.25,659.25,783.99,1046.5].forEach(f=>note(f,1.4,.05,'sine',.55));buzz([20,60,20,60,40])},
   star(i){note([1046.5,1318.51,1567.98][i]||1567.98,.5,.09);note(([1046.5,1318.51,1567.98][i]||1567.98)*1.5,.4,.04,'sine',.05)},
@@ -936,21 +968,18 @@ function homeUI(){
   TD=today();
   const L=S.car.lvl,cs=careerSpec(L),ch=chapter(L),inCh=(L-1)%10;
   $('hc-t').textContent=`שלב ${L}`;
-  $('hc-s').innerHTML=`פרק ${ch.num} · ${ch.name} · ${cs.n}×${cs.n} · ${cs.boss?'שלב בוס':TIERNAME[cs.hi]}${pips(cs.hi)}`;
-  $('hc-p').style.width=`${inCh/10*100}%`;$('hc-pp').textContent=`${inCh}/10 בפרק`;
-  const dd=S.daily.done[dkey(TD)],[dn]=DAYSPEC[TD.w];
-  $('hd-s').textContent=dd?`נפתרה היום ב-${fmt(dd.t)} · רצף ${streak()}`:`יום ${DAYS[TD.w]} · ${dn}×${dn}${streak()?` · רצף ${streak()}`:''}`;
-  $('hd-dot').hidden=!!dd;$('hd-cd').hidden=!dd;
-  $('hr-s').textContent=`${S.rnd.n}×${S.rnd.n} · ${RNDD[S.rnd.d].t}`;
-  const have=OWLS.filter(o=>S.coll[o.id]).length;$('ha-c').textContent=`${have}/${OWLS.length}`;
-  $('h-score').textContent=num(S.score);$('h-stars').textContent=Object.values(S.stars).reduce((a,b)=>a+b,0);
-  const lines=[`מוכנים לשלב ${L}?`,dd?'החידה היומית כבר שלך היום!':'חידה יומית חדשה מחכה',`יש לך ${S.inv.hint} רמזים בכיס`,`עוד ${10-inCh} שלבים לסוף הפרק`];
+  $('hc-s').innerHTML=`${ch.name} · ${cs.n}×${cs.n} · ${cs.boss?'שלב בוס':TIERNAME[cs.hi]}`;
+  $('hc-p').style.width=`${inCh/10*100}%`;
+  const dd=S.daily.done[dkey(TD)];
+  $('hd-b').textContent=dd?'חידה יומית ✓':'חידה יומית';
+  $('hd-dot').hidden=!!dd;
+  const lines=[`מוכנים לשלב ${L}?`,dd?'החידה היומית כבר שלך היום!':'חידה יומית חדשה מחכה לך',`עוד ${10-inCh} שלבים לסוף הפרק`];
   $('hbub').textContent=lines[Math.floor(Math.random()*lines.length)];
   $('hw-dot').hidden=!claimable();
   countdown();
 }
 function countdown(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((m-n)/1000));
-  $('hd-t').textContent=`חידה חדשה בעוד ${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+  const done=!!S.daily.done[dkey(today())];$('hd-t').textContent=`${done?'חידה חדשה בעוד':'נשאר לפתור'} ${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
 
 function heartsUI(hit){const h=$('hearts'),left=heartsLeft(),tot=Math.max(ECON.hearts,left);
   h.innerHTML=Array.from({length:tot},(_,i)=>`<svg viewBox="0 0 24 24" class="${i<left?'':'off'}"><use href="#ic-heart"/></svg>`).join('');
@@ -1085,8 +1114,11 @@ function win(){
   const lucky=first&&Math.random()<ECON.luckyChance;if(lucky)fe*=2;
   S.fe+=fe;
   let chest=null;
-  if(first&&!day){S.solved=(S.solved||0)+1;if(S.solved%ECON.chestEvery===0){chest={fe:25,h:1,card:S.solved%(ECON.chestEvery*2)===0};S.fe+=chest.fe;S.inv.hint+=chest.h}}
-  pending=!first?null:day?draw('r'):chest?.card?draw('r'):Math.random()<(rnd?.15:ECON.cardChance)?draw('c'):null;
+  if(first&&!day){S.solved=(S.solved||0)+1;if(S.solved%ECON.chestEvery===0){chest={fe:25,h:1};S.fe+=chest.fe;S.inv.hint+=chest.h}}
+  const ppBefore=S.pp||0,ppGain=!first?0:day?4+st:rnd?Math.max(1,st-1):st+(perfect?1:0);
+  S.pp=ppBefore+ppGain;pending=null;
+  if(S.pp>=ECON.packGoal){S.pp-=ECON.packGoal;S.packs=(S.packs||0)+1;pending=draw(S.packs%3===0||day?'r':'c')}
+  const ppShow={from:ppBefore,gain:ppGain,full:!!pending};
   if(!day&&!rnd&&first){S.car.max=Math.max(S.car.max,S.car.lvl+1)}
   questEv('solve');if(!hints)questEv('nohint');if(perfect)questEv('perfect');if(day)questEv('daily');if(n>=7)questEv('big');if(t<120)questEv('fast');
   save();walletUI();
@@ -1111,9 +1143,10 @@ function win(){
   }
   $('wrew').innerHTML=`<span class="pill sc">${TR}<b id="wsc">0</b></span><span class="pill">${FE}+<b id="wfe">0</b></span>`+(lucky?'<span class="pill lucky">מזל! ×2</span>':'')+
     (chest?`<span class="pill chest">${CH}+${chest.fe} ${HI}+${chest.h}</span>`:'');
-  const into=(S.solved||0)%ECON.chestEvery,showCp=first&&!day;
-  $('wcp').innerHTML=showCp?`${CH}<span class="pbar"><i style="width:${Math.max(0,(chest?ECON.chestEvery:into)-1)/ECON.chestEvery*100}%"></i></span><span>${chest?'נפתחה!':`${into}/${ECON.chestEvery}`}</span>`:'';
-  $('wcp').hidden=!showCp;
+  // the pack meter fills during the celebration; a full meter means a pack to open
+  const showCp=ppGain>0,PK='<svg viewBox="0 0 24 24"><use href="#ic-card"/></svg>';
+  $('wcp').innerHTML=showCp?`${PK}<span class="pbar"><i style="width:${ppBefore/ECON.packGoal*100}%"></i></span><span id="wpp">${ppBefore}/${ECON.packGoal}</span>`:'';
+  $('wcp').hidden=!showCp;$('wcp').dataset.to=ppShow.full?ECON.packGoal:S.pp;
   $('go').textContent=pending?'לפתוח חבילת ינשופים':day?'למסך הבית':rnd?'לוח חדש':`שלב ${S.car.lvl+1}`;
   const dup=false;$('wdup').hidden=!dup;
   const owned=Object.keys(S.coll).map(Number);
@@ -1149,7 +1182,7 @@ function celebrate({st,fe,levelScore}){
   [...$('stars').children].forEach((s,i)=>{if(i>=st)return;setTimeout(()=>{s.classList.add('on');sfx.star(i);const [x,y]=at(s);FX.burst(x,y,26,['#ffd43b','#fff3b0','#ffffff'],{v:6,kind:'spark',life:45,g:.08})},900+i*320)});
   // score and feathers count up
   setTimeout(()=>{countUp($('wsc'),levelScore,900,true);countUp($('wfe'),fe,700);setTimeout(sfx.coin,700);
-    const bar=$('wcp').querySelector('.pbar i');if(bar){const into=(S.solved||0)%ECON.chestEvery;bar.style.width=`${(into===0?ECON.chestEvery:into)/ECON.chestEvery*100}%`}},900+st*320+150);
+    const bar=$('wcp').querySelector('.pbar i');if(bar){const to=+$('wcp').dataset.to;bar.style.width=`${to/ECON.packGoal*100}%`;$('wpp').textContent=to>=ECON.packGoal?'חבילה מוכנה!':`${to}/${ECON.packGoal}`;if(to>=ECON.packGoal){const [x,y]=at($('wcp'));setTimeout(()=>{FX.burst(x,y,40,['#b0e6ff','#ffd43b','#ff9bd9'],{kind:'spark',v:6});sfx.coin()},900)}}},900+st*320+150);
   setTimeout(()=>FX.rain(['#ffd43b','#ff9bd9','#8affdc','#8ac2ff','#fff'],50),1400);
   $('go').focus();
 }
@@ -1178,7 +1211,7 @@ $('asky').onclick=()=>{const o=askCb;closeOv('ask');o?.onY?.()};
 $('askn').onclick=()=>{const o=askCb;closeOv('ask');o?.onN?.()};
 
 /* overlays and views */
-const OVS=['win','disc','zoom','set','ask','login','rndp'],VIEWS=['pathv','album','rewv'];
+const OVS=['win','disc','zoom','set','ask','login','rndp'],VIEWS=['pathv','album','rewv','helpv'];
 const unlock=()=>{if(OVS.every(x=>$(x).hidden)&&VIEWS.every(x=>$(x).hidden))document.body.classList.remove('lock')};
 const closeOv=id=>{$(id).hidden=true;unlock()};
 const openOv=id=>{$(id).hidden=false;document.body.classList.add('lock')};
@@ -1203,7 +1236,7 @@ function openPack(c,ctx){
   $('dk').textContent='חבילת ינשופים';$('drays').className='rays';
   $('pack').hidden=false;$('pack').classList.remove('open');$('dcard').hidden=true;$('dafter').hidden=true;
   openOv('disc');$('pack').focus();
-  clearTimeout(packTimer);packTimer=setTimeout(tearPack,2600);
+  clearTimeout(packTimer);
 }
 function tearPack(){
   clearTimeout(packTimer);const c=packCard;if(!c||$('pack').classList.contains('open'))return;
@@ -1242,8 +1275,21 @@ function setCell(k,v,src){
   else(v===1?sfx.x:sfx.clear)();
   paint(false,v===2?k:-1);save();
 }
-const cycle=v=>S.first==='o'?[2,0,1][v]:(v+1)%3;
-function tap(k){setCell(k,cycle(M[k]))}
+/* one tap: × on an empty cell, and erases an × or an owl; a quick second tap on the same cell places an owl.
+   The first tap acts at once (no waiting), and the second tap takes its place in the undo history. */
+const DOUBLE_MS=340;
+let lastTap={k:-1,t:0,prev:0,pushed:false};
+function tap(k){
+  const now=performance.now();
+  if(lastTap.k===k&&now-lastTap.t<DOUBLE_MS){
+    const lt=lastTap;lastTap={k:-1,t:0};
+    if(lt.prev===2)return;
+    if(lt.pushed&&hist.length)hist.pop();
+    M[k]=lt.prev;setCell(k,2);return}
+  const prev=M[k],before=hist.length;
+  setCell(k,M[k]===0?1:0);
+  lastTap={k,t:now,prev,pushed:hist.length>before};
+}
 function flashCell(k){const c=cells[k];c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');setTimeout(()=>c.classList.remove('flash'),1700)}
 // hints are limited: each uses one from the bag; with none left one can be bought with feathers
 function hint(){
@@ -1291,7 +1337,7 @@ B.addEventListener('keydown',e=>{
 });
 addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!document.body.classList.contains('lock')){e.preventDefault();undo()}
-  if(e.key==='Escape'){for(const id of['zoom','set','rndp'])if(!$(id).hidden){closeOv(id);return}for(const id of['rewv','album','pathv'])if(!$(id).hidden){closeView(id);return}}
+  if(e.key==='Escape'){for(const id of['zoom','set','rndp'])if(!$(id).hidden){closeOv(id);return}for(const id of['helpv','rewv','album','pathv'])if(!$(id).hidden){closeView(id);return}}
 });
 function undo(){if(done||!hist.length)return;M=hist.pop();combo=0;comboUI();sfx.clear();paint(true);save()}
 $('undo').onclick=undo;
@@ -1308,7 +1354,8 @@ $('h-rnd').onclick=()=>openRnd();
 $('h-path').onclick=()=>openPath();
 $('h-alb').onclick=()=>openAlbum();
 $('h-rew').onclick=()=>openRew();
-$('h-help').onclick=()=>$('rules').scrollIntoView({behavior:'smooth'});
+$('h-help').onclick=()=>openView('helpv');
+$('hback').onclick=()=>closeView('helpv');
 
 /* random game picker */
 let rp={n:6,d:0};
@@ -1455,7 +1502,8 @@ function renderRew(){
    `<div class="sec"><h3>משימות היום <small>מתחדשות בחצות</small></h3>`+q.list.map((it,i)=>{const d=QUESTS.find(x=>x.id===it.id),ok=it.p>=d.n;
       return`<div class="q"><div><b>${d.t}</b><br><small>${it.p}/${d.n}</small></div><button class="ab${ok&&!it.c?' ready':''}" data-q="${i}"${!ok||it.c?' disabled':''}>${it.c?'התקבל':`${FE}+${d.r}`}</button><span class="pbar"><i style="width:${it.p/d.n*100}%"></i></span></div>`}).join('')+
      `<div class="q"><div><b>בונוס: כל שלוש המשימות</b><br><small>חבילה נדירה ורמז</small></div><button class="ab${allDone&&!q.b?' ready':''}" id="rbonus"${!allDone||q.b?' disabled':''}>${q.b?'התקבל':'<svg viewBox="0 0 24 24"><use href="#ic-card"/></svg>+'+HI}</button></div></div>`+
-   `<div class="sec"><h3>תיבת היער <small>כל ${ECON.chestEvery} שלבים חדשים</small></h3><p>25 נוצות ורמז, ובכל תיבה שנייה גם חבילה נדירה.</p><div class="cprog" style="max-width:none;color:inherit">${CH}<span class="pbar"><i style="width:${into/ECON.chestEvery*100}%"></i></span><b>${into}/${ECON.chestEvery}</b></div></div>`+
+   `<div class="sec"><h3>חבילת ינשופים <small>${S.pp||0}/${ECON.packGoal} נקודות</small></h3><p>כל שלב חדש מוסיף נקודות לפי הכוכבים (פתרון מושלם +1, חידה יומית +4). כשהמד מתמלא נפתחת חבילה, וכל חבילה שלישית נדירה.</p><div class="cprog" style="max-width:none;color:inherit"><svg viewBox="0 0 24 24"><use href="#ic-card"/></svg><span class="pbar"><i style="width:${(S.pp||0)/ECON.packGoal*100}%"></i></span><b>${S.pp||0}/${ECON.packGoal}</b></div></div>`+
+   `<div class="sec"><h3>תיבת היער <small>כל ${ECON.chestEvery} שלבים חדשים</small></h3><p>25 נוצות ורמז.</p><div class="cprog" style="max-width:none;color:inherit">${CH}<span class="pbar"><i style="width:${into/ECON.chestEvery*100}%"></i></span><b>${into}/${ECON.chestEvery}</b></div></div>`+
    `<div class="sec"><h3>חנות <small>משלמים בנוצות שהרווחתם</small></h3><div class="shop">`+shop.map(s=>`<div><svg class="ico" viewBox="0 0 24 24"><use href="#${s.ico}"/></svg><b>${s.t}</b><small>${s.d}</small><button class="ab${S.fe>=s.p?' ready':''}" data-buy="${s.id}" data-p="${s.p}"${S.fe<s.p?' disabled':''}>${FE}${s.p}</button></div>`).join('')+`</div></div>`;
   $('rlog')?.addEventListener('click',()=>{closeView('rewv');showLogin()});
   $('rw').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const it=q.list[+b.dataset.q],d=QUESTS.find(x=>x.id===it.id);if(it.c||it.p<d.n)return;it.c=true;S.fe+=d.r;sfx.coin();const [x,y]=at(b);FX.burst(x,y,24,['#ffd43b','#fff3b0'],{kind:'spark',v:5});save();walletUI();renderRew()});
@@ -1468,8 +1516,7 @@ $('wallet').onclick=openRew;
 $('rback').onclick=()=>closeView('rewv');
 
 /* settings */
-const segs=()=>{$('f-x').setAttribute('aria-pressed',S.first!=='o');$('f-o').setAttribute('aria-pressed',S.first==='o');
-  $('tip').textContent=S.first==='o'?'הקשה: ינשוף, הקשה נוספת: ×. גרירה מסמנת × על כמה משבצות.':'הקשה: ×, הקשה נוספת: ינשוף. גרירה מסמנת × על כמה משבצות.'};
+const segs=()=>{$('tip').textContent='הקשה: ×. הקשה נוספת: מחיקה. הקשה כפולה: ינשוף. גרירה מסמנת × על כמה משבצות.'};
 function openSettings(){$('o-auto').checked=S.auto;$('o-snd').checked=S.snd;$('o-vib').checked=S.vib;$('o-rules').checked=S.rules;$('o-vib-row').hidden=!canVib;segs();
   $('reset').classList.remove('arm');$('reset').textContent='איפוס כל ההתקדמות';openOv('set');$('close-set').focus()}
 $('settings').onclick=openSettings;
@@ -1478,9 +1525,7 @@ $('o-auto').onchange=e=>{S.auto=e.target.checked;paintAll();save()};
 $('o-snd').onchange=e=>{S.snd=e.target.checked;save();if(S.snd)sfx.x()};
 $('o-vib').onchange=e=>{S.vib=e.target.checked;save();buzz(15)};
 $('o-rules').onchange=e=>{S.rules=e.target.checked;$('rstrip').hidden=!S.rules;save()};
-$('f-x').onclick=()=>{S.first='x';segs();save()};
-$('f-o').onclick=()=>{S.first='o';segs();save()};
-$('help').onclick=()=>{closeOv('set');if(document.body.dataset.v==='game')goHome();setTimeout(()=>$('rules').scrollIntoView({behavior:'smooth'}),100)};
+$('help').onclick=()=>{closeOv('set');openView('helpv')};
 $('reset').onclick=e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='להקיש שוב כדי למחוק הכול, כולל האוסף';return}
   const keep={auto:S.auto,snd:S.snd,vib:S.vib,rules:S.rules,first:S.first};
   S=Object.assign(fresh(),keep);checkLogin();setSkin(1);closeOv('set');showHome();toast('ההתקדמות אופסה')};
