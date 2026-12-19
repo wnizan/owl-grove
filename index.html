@@ -960,7 +960,8 @@ function logic(n,reg){
   for(let k=0;k<N;k++){U[0][R(k)].push(k);U[1][C(k)].push(k);U[2][reg[k]].push(k)}
   const all=[...U[0],...U[1],...U[2]],idx=[R,C,k=>reg[k]];
   const peers=[];for(let k=0;k<N;k++){const p=[];for(let j=0;j<N;j++)if(j!==k&&(R(j)===R(k)||C(j)===C(k)||reg[j]===reg[k]||(Math.abs(R(j)-R(k))<2&&Math.abs(C(j)-C(k))<2)))p.push(j);peers.push(p)}
-  let placed=0,tier=1;
+  let placed=0,tier=1;const steps=[0,0,0,0,0,0];let openSum=0;
+  const hard=t=>{steps[t]++;tier=Math.max(tier,t);let c=0;for(let k=0;k<N;k++)c+=cand[k];openSum+=c/N};
   const place=k=>{owl[k]=1;cand[k]=0;placed++;for(const p of peers[k])cand[p]=0};
   const open=u=>!u.some(k=>owl[k]);
   const combos=(arr,k)=>{const out=[],rec=(s,a)=>{if(a.length===k){out.push(a);return}for(let i=s;i<arr.length;i++)rec(i+1,[...a,arr[i]])};rec(0,[]);return out};
@@ -971,19 +972,26 @@ function logic(n,reg){
       if(all.some(u=>open(u)&&!u.includes(k)&&u.every(c=>!cand[c]||gone.has(c)))){cand[k]=0;return true}}return false};
   while(placed<n){
     let prog=false;
-    for(const u of all){if(!open(u))continue;const c=u.filter(k=>cand[k]);if(!c.length)return null;if(c.length===1){place(c[0]);prog=true}}
+    for(const u of all){if(!open(u))continue;const c=u.filter(k=>cand[k]);if(!c.length)return null;if(c.length===1){place(c[0]);steps[1]++;prog=true}}
     if(prog)continue;
-    if(confine(1)){tier=Math.max(tier,2);continue}
-    if(confine(2)){tier=Math.max(tier,3);continue}
-    if(look()){tier=Math.max(tier,4);continue}
-    if(confine(3)){tier=Math.max(tier,5);continue}
+    if(confine(1)){hard(2);continue}
+    if(confine(2)){hard(3);continue}
+    if(look()){hard(4);continue}
+    if(confine(3)){hard(5);continue}
     return null;
   }
-  return{tier,owl};
+  const adv=steps[2]+steps[3]+steps[4]+steps[5];
+  return{tier,owl,steps,adv,open:adv?openSum/adv:0};
 }
+/* Theoretical difficulty score of a board: a bigger board, more deduction steps, harder kinds of steps, a harder
+   hardest step, and hard steps that must be found while much of the board is still open all make it harder. */
+function diffScore(n,L){const s=L.steps;return Math.round(3*(n-5)+1.5*s[2]+3*s[3]+4*s[4]+8*s[5]+10*(L.tier-1)+8*L.open)}
 /* A board is accepted only if it has exactly one solution AND pure logic reaches it with a hardest step in [lo..hi].
-   If no such board turns up within a time budget, the range widens step by step (never giving up logic-solvability). */
-function generate(n,seed,lo=1,hi=5){
+   If no such board turns up within a fixed number of attempts, the range widens step by step (never giving up
+   logic-solvability). With a target score the generator looks at up to K such boards and returns the one whose
+   difficulty score is closest to it, stopping early at one within 6 points (a target of 999 means the hardest). */
+function generate(n,seed,lo=1,hi=5,target=-1,K=4){
+  const pool=[];
   const r=mulberry(n*1000003+seed*7919+17);
   for(let tries=0;;tries++){
     // widen the difficulty range after a fixed number of attempts (never by elapsed time),
@@ -992,7 +1000,10 @@ function generate(n,seed,lo=1,hi=5){
     const c=placeOwls(n,r),reg=grow(n,c,r);
     for(let t=0;t<60;t++){const s=solve(n,reg,2);
       if(s.length===1){const L=logic(n,reg);if(!L||L.tier<lo||L.tier>hi)break;
-        const p=shuffle([...Array(n).keys()],r);return{n,reg:reg.map(g=>p[g]),sol:c.map((x,i)=>i*n+x),tier:L.tier}}
+        const p=shuffle([...Array(n).keys()],r),b={n,reg:reg.map(g=>p[g]),sol:c.map((x,i)=>i*n+x),tier:L.tier,score:diffScore(n,L)};
+        if(target<0||Math.abs(b.score-target)<=6)return b;
+        pool.push(b);if(pool.length>=K){const d=x=>Math.abs(x.score-target);return pool.reduce((a,x)=>d(x)<d(a)?x:a)}
+        break}
       const alt=s.find(a=>a.some((x,i)=>x!==c[i]));if(!repair(n,reg,c,alt,r))break}
   }
 }
@@ -1000,9 +1011,9 @@ function generate(n,seed,lo=1,hi=5){
 
 const $=id=>document.getElementById(id);
 const KEY='owl-grove-v1',VER=3;
-const APP_VER='1.10.0';
+const APP_VER='1.11.0';
 /* version history, newest first (kept in step with CHANGELOG.md, sw.js and package.json) */
-const CHANGES=[{"v":"1.10.0","d":"19.12.2026","items":["שם חדש: הינשוף · חידות היגיון","כלכלה מאוזנת: נוצות ורמזים מרוויחים בעבודה, ורמז הוא שוב משהו ששווה לשמור","\"מסלול הקריירה\" נקרא עכשיו \"המסע ביער\", והכפתור הראשי אומר \"המשך לשלב\"","תיקונים: לוח זהה בכל מכשיר, ינשוף מזכה בניקוד פעם אחת, ומשחק שלא הסתיים לא נמחק ביום חדש"]},{"v":"1.9.0","d":"19.12.2026","items":["ניהול גרסאות: מספר הגרסה מופיע בהגדרות, וחלון \"מה חדש\" נפתח אחרי עדכון","מידע משפטי: תנאי שימוש, מדיניות פרטיות, הצהרת נגישות וזכויות יוצרים","אזורי הצבע בלוח מצוירים כצורה אחת: כל הפינות מעוגלות, גם הפנימיות, בלי תפרים בין משבצות"]},{"v":"1.8.0","d":"19.12.2026","items":["מסך חגיגה חדש: במה תלת-ממדית לינשוף, כותרת תלת-ממדית וכרטיס סיכום מסודר שנכנס בכל טלפון","שורת החוקים בזמן המשחק דקה ושקטה יותר"]},{"v":"1.7.0","d":"19.12.2026","items":["10 פרקים חדשים (11 עד 20), לכל אחד נקודת ציון משלו","אחרי פרק 20 היער עובר עונות: סתיו, חורף ואביב"]},{"v":"1.6.0","d":"19.12.2026","items":["עיצוב תלת-ממדי רך במפה, במסך הבית, בלוח, בכרטיסים ובכפתורים","פינות פנימיות נקיות בלוח ומסך משחק רגוע יותר"]},{"v":"1.5.0","d":"19.12.2026","items":["קריירה שמתקדמת מהר יותר, מפה עם נחלים, גשרים ויערות","אתגר הפרק, וינשופים שממצמצים וקופצים על הלוח"]},{"v":"1.4.0","d":"19.12.2026","items":["טעות מבטלת בונוס במקום להוריד נקודות","חידה יומית קלה ומסודרת יותר"]},{"v":"1.3.0","d":"19.12.2026","items":["מסך בית רגוע, צליל עיפרון ל-×, הקשה והקשה כפולה","חבילות ינשופים שמרוויחים, ושני סוגי רמזים עם הסבר"]},{"v":"1.2.0","d":"19.12.2026","items":["כל הלוחות פתירים בהיגיון בלבד","מסך בית, קושי שעולה בקריירה וניקוד חי"]},{"v":"1.1.0","d":"19.12.2026","items":["חידה יומית, מסלול התקדמות, אוסף ינשופים ומערכת תגמולים"]},{"v":"1.0.0","d":"19.12.2026","items":["הגרסה הראשונה של המשחק"]}];
+const CHANGES=[{"v":"1.11.0","d":"19.12.2026","items":["עקומת קושי חלקה: לכל לוח יש ציון קושי (כמות צעדי ההסקה, הצעדים הקשים, הטכניקה הקשה ביותר וכמה הלוח פתוח כשנדרש צעד קשה), והקריירה בוחרת לוח שמתאים לשלב","כל פרק מטפס בהדרגה, ואתגר הפרק הוא תמיד הלוח הקשה בפרק"]},{"v":"1.10.0","d":"19.12.2026","items":["שם חדש: הינשוף · חידות היגיון","כלכלה מאוזנת: נוצות ורמזים מרוויחים בעבודה, ורמז הוא שוב משהו ששווה לשמור","\"מסלול הקריירה\" נקרא עכשיו \"המסע ביער\", והכפתור הראשי אומר \"המשך לשלב\"","תיקונים: לוח זהה בכל מכשיר, ינשוף מזכה בניקוד פעם אחת, ומשחק שלא הסתיים לא נמחק ביום חדש"]},{"v":"1.9.0","d":"19.12.2026","items":["ניהול גרסאות: מספר הגרסה מופיע בהגדרות, וחלון \"מה חדש\" נפתח אחרי עדכון","מידע משפטי: תנאי שימוש, מדיניות פרטיות, הצהרת נגישות וזכויות יוצרים","אזורי הצבע בלוח מצוירים כצורה אחת: כל הפינות מעוגלות, גם הפנימיות, בלי תפרים בין משבצות"]},{"v":"1.8.0","d":"19.12.2026","items":["מסך חגיגה חדש: במה תלת-ממדית לינשוף, כותרת תלת-ממדית וכרטיס סיכום מסודר שנכנס בכל טלפון","שורת החוקים בזמן המשחק דקה ושקטה יותר"]},{"v":"1.7.0","d":"19.12.2026","items":["10 פרקים חדשים (11 עד 20), לכל אחד נקודת ציון משלו","אחרי פרק 20 היער עובר עונות: סתיו, חורף ואביב"]},{"v":"1.6.0","d":"19.12.2026","items":["עיצוב תלת-ממדי רך במפה, במסך הבית, בלוח, בכרטיסים ובכפתורים","פינות פנימיות נקיות בלוח ומסך משחק רגוע יותר"]},{"v":"1.5.0","d":"19.12.2026","items":["קריירה שמתקדמת מהר יותר, מפה עם נחלים, גשרים ויערות","אתגר הפרק, וינשופים שממצמצים וקופצים על הלוח"]},{"v":"1.4.0","d":"19.12.2026","items":["טעות מבטלת בונוס במקום להוריד נקודות","חידה יומית קלה ומסודרת יותר"]},{"v":"1.3.0","d":"19.12.2026","items":["מסך בית רגוע, צליל עיפרון ל-×, הקשה והקשה כפולה","חבילות ינשופים שמרוויחים, ושני סוגי רמזים עם הסבר"]},{"v":"1.2.0","d":"19.12.2026","items":["כל הלוחות פתירים בהיגיון בלבד","מסך בית, קושי שעולה בקריירה וניקוד חי"]},{"v":"1.1.0","d":"19.12.2026","items":["חידה יומית, מסלול התקדמות, אוסף ינשופים ומערכת תגמולים"]},{"v":"1.0.0","d":"19.12.2026","items":["הגרסה הראשונה של המשחק"]}];
 
 // nine well-separated hues; colours are assigned so that neighbouring regions never look alike
 const COLORS=['#ff6b6b','#ffa94d','#ffd43b','#94d82d','#20c997','#4dabf7','#9775fa','#f783ac','#b8c2cc'];
@@ -1018,7 +1029,11 @@ const CAREER=[[3,5,1,2],[6,6,1,2],[9,6,2,3],[12,6,3,4],[16,7,1,3],[20,7,3,4],[25
 const DAYSPEC=[[6,1,2],[6,1,2],[7,1,2],[7,2,3],[7,2,3],[8,2,3],[8,2,3]];
 const RNDD=[{t:'קל',r:[1,2]},{t:'בינוני',r:[3,4]},{t:'קשה',r:[4,5]}];
 const TIERNAME=['','קל','קל','בינוני','קשה','מומחה'];
-function careerSpec(L){let [,n,lo,hi]=CAREER.find(x=>L<=x[0]);const boss=L>=20&&L%10===0;if(boss){lo=Math.max(lo,4);hi=5}return{n,lo,hi,boss}}
+function careerSpec(L){const i=CAREER.findIndex(x=>L<=x[0]);let [,n,lo,hi]=CAREER[i];const boss=L>=20&&L%10===0;if(boss){lo=Math.max(lo,4);hi=5}
+  const first=i>0&&L===CAREER[i-1][0]+1;
+  // a smooth target: +3 points per level inside a chapter, a higher base every chapter, a new board size starts gently
+  const q=(L-1)%10,target=boss?999:Math.round(10+.8*L+3*q-(first?8:0));
+  return{n,lo,hi,boss,target,K:boss?5:4}}
 const TIER={c:'נפוץ',r:'נדיר',e:'אפי',l:'אגדי'},TW={c:70,r:22,e:7,l:1.5};
 // collectible owls: b body, s shade, e light edge, y belly, v belly marks, f face, i iris, t tuft size, x extra
 const OWLS=[
@@ -1271,7 +1286,7 @@ function skipDone(){
 function load(o={}){
   TD=today();skipDone();
   const sp=spec(),n=sp.n;
-  P=generate(n,sp.seed,sp.lo,sp.hi);FP=hash(n+':'+P.reg.join(''));
+  P=generate(n,sp.seed,sp.lo,sp.hi,sp.target??-1,sp.K??4);FP=hash(n+':'+P.reg.join(''));
   RC=regionColors(n,P.reg,sp.seed*31+n);
   const c=S.cur[mode()];
   // a save is used only if it belongs to exactly this board

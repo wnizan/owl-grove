@@ -123,3 +123,13 @@ test('boards never depend on device speed: no clock in the generator, same seed 
     assert.deepEqual(a.reg, b.reg, `seed ${seed}: same regions`);
   }
 });
+
+test('difficulty curve: each chapter climbs, and its challenge is the hardest board in it', () => {
+  for (let ch = 1; ch <= 5; ch++) {
+    const s = [];
+    for (let L = ch * 10 + 1; L <= ch * 10 + 10; L++) { const c = G.careerSpec(L); s.push(G.generate(c.n, L, c.lo, c.hi, c.target, c.K).score); }
+    const early = (s[0] + s[1] + s[2]) / 3, late = (s[6] + s[7] + s[8]) / 3;
+    assert.ok(late > early, `chapter ${ch + 1} gets harder (${s.join(' ')})`);
+    assert.ok(s[9] >= Math.max(...s.slice(0, 9)) - 2, `chapter ${ch + 1}: the challenge is the hardest (${s.join(' ')})`);
+  }
+});

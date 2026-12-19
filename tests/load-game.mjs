@@ -19,7 +19,7 @@ const lineStarting = s => {
 };
 
 const engine = between('/*ENGINE*/', '/*/ENGINE*/').replace('/*ENGINE*/', '');
-const specs = ['const COLORS=', 'const HUES=', 'const CAREER=', 'const DAYSPEC=', 'const RNDD=', 'function careerSpec('].map(lineStarting).join('\n');
+const specs = ['const COLORS=', 'const HUES=', 'const CAREER=', 'const DAYSPEC=', 'const RNDD='].map(lineStarting).join('\n') + '\n' + between('function careerSpec(', '\nconst TIER=');
 const colours = between('function regionColors(', '/* screens */');
 const hints = between('const RNAMES=', 'function hintX(){');
 
