@@ -36,9 +36,13 @@ const port = 9300 + Math.floor(Math.random() * 500);
 const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', ...(process.env.CI ? ['--no-sandbox'] : []),
   `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
 
-let targets;
-for (let i = 0; i < 100 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch { await sleep(100); } }
-const pageTarget = targets.find(t => t.type === 'page');
+// wait up to 30 s for the browser to come up and open its first page (slow on busy CI runners)
+let pageTarget;
+for (let i = 0; i < 300 && !pageTarget; i++) {
+  try { pageTarget = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(t => t.type === 'page'); } catch {}
+  if (!pageTarget) await sleep(100);
+}
+if (!pageTarget) { console.error('The browser did not start within 30 seconds.'); browser.kill(); process.exit(3); }
 const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener('open', r));
 let msgId = 0; const pending = new Map(), consoleErrors = [];
