@@ -593,7 +593,6 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
         <button class="rb" id="hintx"><span class="ci"><svg viewBox="0 0 24 24"><use href="#ic-xhint"/></svg></span>סימון ×<i class="badge" id="xbadge">0</i></button>
         <button class="rb" id="ctx"><span class="ci alt"><svg class="i" id="ctx-i" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></span><span id="ctx-l">מסלול</span></button>
       </div>
-      <p class="tip" id="tip"></p>
     </div>
   </div>
 </main>
@@ -1649,7 +1648,7 @@ $('wallet').onclick=openRew;
 $('rback').onclick=()=>closeView('rewv');
 
 /* settings */
-const segs=()=>{$('tip').textContent='הקשה: ×. הקשה נוספת: מחיקה. הקשה כפולה: ינשוף. גרירה מסמנת × על כמה משבצות.'};
+const segs=()=>{}; // the tap help lives on the "how to play" screen
 function openSettings(){$('o-auto').checked=S.auto;$('o-snd').checked=S.snd;$('o-vib').checked=S.vib;$('o-rules').checked=S.rules;$('o-vib-row').hidden=!canVib;segs();
   $('reset').classList.remove('arm');$('reset').textContent='איפוס כל ההתקדמות';openOv('set');$('close-set').focus()}
 $('settings').onclick=openSettings;
