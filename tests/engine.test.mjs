@@ -1,7 +1,7 @@
 // Unit tests for the puzzle engine, run with:  node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { G } from './load-game.mjs';
+import { G, html } from './load-game.mjs';
 
 const solutionCells = (n, rowsToCols) => rowsToCols.map((x, i) => i * n + x);
 const owlCells = owl => [...owl].map((v, k) => (v ? k : -1)).filter(k => k >= 0);
@@ -113,4 +113,13 @@ test('"Mark ×" hint spots a wrong × first', () => {
   const d = G.deduce();
   assert.equal(d.kind, 'wrong');
   assert.deepEqual(d.cells, [p.sol[2]]);
+});
+
+test('boards never depend on device speed: no clock in the generator, same seed gives the same board', () => {
+  const src = html.slice(html.indexOf('function generate('), html.indexOf('/*/ENGINE*/'));
+  assert.ok(!/Date\.now|performance\.now/.test(src), 'the generator must not read the clock');
+  for (const [n, seed, lo, hi] of [[8, 14, 3, 4], [8, 24, 3, 4], [9, 37, 4, 5], [7, 50123, 2, 3]]) {
+    const a = G.generate(n, seed, lo, hi), b = G.generate(n, seed, lo, hi);
+    assert.deepEqual(a.reg, b.reg, `seed ${seed}: same regions`);
+  }
 });

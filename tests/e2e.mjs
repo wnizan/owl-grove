@@ -95,7 +95,7 @@ await scenario('first start: home screen, daily gift, nothing overflows the phon
   const r = await run(`return{view:document.body.dataset.v,login:!$('login').hidden,fe:+$('fe').textContent,wide:noSideScroll(),level:$('hc-t').textContent}`);
   check(r.view === 'home', 'starts on the home screen');
   check(r.login, 'daily gift is offered');
-  check(r.level === 'שלב 1', 'career starts at level 1, got ' + r.level);
+  check(/שלב 1$/.test(r.level), 'career starts at level 1, got ' + r.level);
   check(r.wide, 'home screen fits the width');
   const g = await run(`$('lgget').click();await sleep(700);return{fe:+$('fe').textContent,h:+$('hn').textContent,login:!$('login').hidden}`);
   check(!g.login && g.fe > r.fe, 'gift adds feathers and closes');
@@ -170,6 +170,24 @@ await scenario('solving a level: celebration, score breakdown, pack meter, next 
   check(+r.score.replace(/\D/g, '') > 0, 'level score counted up');
   check(r.wide, 'celebration fits the width');
   check(r.level === '2' && r.max >= 2, `next level opens and unlocks (level ${r.level}, max ${r.max})`);
+});
+
+await scenario('review fixes: an owl scores once, a new day keeps the unfinished game, a reload after winning moves on', async () => {
+  // 1) remove a correct owl and place it again: no second score
+  const a = await run(`$('g-home').click();await sleep(500);$('h-car').click();await sleep(800);const {sol}=solveScreen();const k=sol.find(i=>v(i)!=='o');
+    await dbl(k);const s1=$('score').textContent;tapAt(k);await sleep(400);await dbl(k);return{s1,s2:$('score').textContent,lvl:store().car.lvl}`);
+  check(a.s1 === a.s2, `re-placing the same owl does not score again (${a.s1} → ${a.s2})`);
+  // 2) a new day: the startup save must not wipe the unfinished career board
+  await run(`const s=store();s.login.claimed=null;s.login.last='2000-01-01';localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  const before = await run('return store().cur.car.m');
+  await open(base);
+  const after = await run('return store().cur.car && store().cur.car.m');
+  check(before && after === before, 'the unfinished board survives opening the game on a new day');
+  // 3) finish the level, reload during the celebration: the home screen offers the next level
+  const b = await run(`await closeGifts();$('h-car').click();await sleep(800);const {sol}=solveScreen();for(const k of sol){if(v(k)==='o')continue;if(v(k)==='x'){tapAt(k);await sleep(400)}await dbl(k)}await sleep(1600);return store().car.lvl`);
+  await open(base);
+  const c = await run(`await closeGifts();return{lvl:store().car.lvl,btn:$('hc-t').textContent}`);
+  check(c.lvl === b + 1 && c.btn.includes(String(b + 1)), `after a reload the next level is offered (${b} → ${c.lvl}, ${c.btn})`);
 });
 
 await scenario('daily puzzle: solve it, streak counts, then it leaves the home screen until tomorrow', async () => {
