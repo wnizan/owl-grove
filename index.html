@@ -119,6 +119,37 @@ h1{font:400 clamp(26px,5.4vw,48px)/1.05 "Secular One",Rubik,sans-serif;margin:0;
 .hnav button:hover svg{background:var(--s2)}
 .hnav .dot{top:0;inset-inline-end:6px}
 
+/* bottom bar: round buttons with counters */
+.ctrl .row{grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center;gap:6px;margin-top:4px}
+.rb{position:relative;border:0;background:none;cursor:pointer;display:grid;justify-items:center;gap:6px;font-size:14px;color:var(--ink);padding:0}
+.rb .ci{width:66px;height:66px;border-radius:50%;background:#fff7e8;display:grid;place-items:center;box-shadow:0 5px 0 #c9b28a,0 10px 18px #0005;transition:transform .1s,box-shadow .1s}
+.rb .ci.alt{background:var(--acc);color:var(--accink);box-shadow:0 5px 0 #c4520f,0 10px 18px #0005}
+.rb:active .ci{transform:translateY(3px);box-shadow:0 2px 0 #c9b28a}
+.rb .ci>svg{width:40px;height:40px}
+.rb .ci>svg.i{width:28px;height:28px}
+.rb .badge{top:-6px;left:auto;right:calc(50% - 40px)}
+.rb:disabled{opacity:.4}
+/* logic hint mode */
+body.hintmode .top,body.hintmode .ctrl,body.hintmode .trk{opacity:.22;pointer-events:none;transition:opacity .2s}
+body.hintmode #board{pointer-events:none}
+.c.dim>i{filter:brightness(.32) saturate(.5)}
+.c.dim svg{opacity:.25}
+.c.fo>i{box-shadow:inset 0 0 0 3px #ffffffcc}
+.c.tg>i{background:#ff6b6b!important;box-shadow:inset 0 0 0 3px #fff}
+.c.tg::after{content:"";position:absolute;inset:24%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1.5l7 7M8.5 1.5l-7 7' stroke='white' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;animation:xin .3s ease-out backwards;animation-delay:var(--d,0ms);pointer-events:none}
+.c.tg.ow>i{background:#ffd43b!important}
+.c.tg.ow::after{background-image:none;border-radius:50%;box-shadow:0 0 0 4px #fff;inset:18%}
+#hxc{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(calc(100% - 24px),470px);background:var(--cream);color:#26180c;border-radius:22px;padding:16px 18px 14px;box-shadow:0 16px 40px #000a;z-index:18;animation:hxin .3s cubic-bezier(.3,1.4,.5,1)}
+@keyframes hxin{from{transform:translate(-50%,-30px);opacity:0}}
+#hxc p{margin:0 0 12px;font-size:17px;line-height:1.55}
+#hxc p b{font-weight:700;padding:0 4px;border-radius:6px;color:#26180c}
+#hxc .row2{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+#hxc .btn{min-height:52px;margin:0}
+#hxc .btn.sec2{background:#e6dabf;color:#26180c;box-shadow:0 4px 0 #cdbd98}
+/* rules strip: three small cards with pictograms */
+.rstrip div{background:#fff7e8;color:#3b2a1b;font-weight:500}
+.rstrip svg{width:34px;height:34px;border-radius:0}
+
 /* game screen */
 #gamev{padding-top:max(10px,env(safe-area-inset-top,0px))}
 .game{max-width:1240px;margin:0 auto;display:grid;gap:10px 36px;grid-template-areas:"top" "board" "ctrl";justify-content:center;grid-template-columns:minmax(0,540px);padding-block:0 24px}
@@ -316,6 +347,10 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
 #wp{font:700 clamp(19px,5.4vw,23px)/1.35 Rubik,sans-serif;margin:2px auto 4px;max-width:22em;color:#fff6e0;text-shadow:0 2px 10px #0008;animation:tin .5s cubic-bezier(.3,1.7,.5,1) 1.5s backwards}
 #wl b,#ws b{color:#ffd43b}
 #ws{color:#d4e5d1;margin:0}
+.bd{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 6px;margin-top:10px;font-size:13.5px;color:#cfe0cc}
+.bd span{background:#ffffff14;border-radius:999px;padding:2px 10px}
+.bd b{color:var(--mint);font-variant-numeric:tabular-nums}
+.bd i{font-style:normal;opacity:.6}
 .rew{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
 .pill{display:inline-flex;align-items:center;gap:6px;background:#ffffff1f;border-radius:999px;padding:5px 14px;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
 .pill svg{width:20px;height:20px}
@@ -469,6 +504,8 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
   <symbol id="ic-gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2" fill="#ff5d73"/><rect x="2" y="6.5" width="20" height="4.5" rx="1.5" fill="#ff8aa0"/><path d="M12 6.5V21" stroke="#ffd43b" stroke-width="3"/><path d="M12 6.5C10 2 6 3 7.5 5.6 8.5 7 12 6.5 12 6.5zM12 6.5c2-4.5 6-3.5 4.5-.9-1 1.4-4.5.9-4.5.9z" fill="#ffd43b"/></symbol>
   <symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#7ee0c8"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.2 1-1.2 1.8v.6" stroke="#143526" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="#143526"/></symbol>
   <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 8.5V13l3 2M9.5 2.5h5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="ic-find" viewBox="0 0 24 24"><g transform="translate(1 1) scale(.17)"><use href="#owl"/></g><circle cx="16.5" cy="15.5" r="4.2" fill="#ffffff80" stroke="#2f6249" stroke-width="2"/><path d="M19.6 18.6l3 3" stroke="#2f6249" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="ic-xhint" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="13" height="13" rx="3" fill="#ff6b6b"/><path d="M6 6l6 6M12 6l-6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M13.5 21.5l1-4 6.5-6.5 3 3-6.5 6.5z" fill="#ffd43b" stroke="#8a5a35" stroke-width="1.2" stroke-linejoin="round"/><path d="M13.5 21.5l1-4 3 3z" fill="#f1e3c6"/></symbol>
   <symbol id="ic-trophy" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="#ffd43b"/><path d="M7 5H4c0 3 1.5 4.5 3.3 4.8M17 5h3c0 3-1.5 4.5-3.3 4.8" stroke="#ffd43b" stroke-width="2" fill="none"/><path d="M10 13h4l.6 4h-5.2z" fill="#e0a21a"/><rect x="7.5" y="17" width="9" height="3.5" rx="1" fill="#8a5a35"/></symbol>
 </svg>
 
@@ -540,10 +577,9 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
 
     <div class="ctrl">
       <div class="row">
-        <button class="btn" id="undo"><svg class="i" viewBox="0 0 24 24"><path d="M14 7H8l3-3M8 7a7 7 0 1 1-2 6"/></svg>ביטול</button>
-        <button class="btn" id="clear"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>ניקוי</button>
-        <button class="btn" id="hint"><svg viewBox="0 0 24 24" width="24" height="24"><use href="#ic-hint"/></svg>רמז<i class="badge" id="hbadge">0</i></button>
-        <button class="btn pri" id="ctx"><svg class="i" id="ctx-i" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg><span id="ctx-l">מסלול</span></button>
+        <button class="rb" id="hint"><span class="ci"><svg viewBox="0 0 24 24"><use href="#ic-find"/></svg></span>מציאת ינשוף<i class="badge" id="hbadge">0</i></button>
+        <button class="rb" id="hintx"><span class="ci"><svg viewBox="0 0 24 24"><use href="#ic-xhint"/></svg></span>סימון ×<i class="badge" id="xbadge">0</i></button>
+        <button class="rb" id="ctx"><span class="ci alt"><svg class="i" id="ctx-i" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></span><span id="ctx-l">מסלול</span></button>
       </div>
       <p class="tip" id="tip"></p>
     </div>
@@ -606,6 +642,7 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
     <p id="wp"></p>
     <p id="wl"></p>
     <p id="ws"></p>
+    <div class="bd" id="wbd" aria-label="פירוט הניקוד"></div>
     <div class="rew" id="wrew"></div>
     <div class="cprog" id="wcp"></div>
     <div id="wdup" hidden></div>
@@ -717,6 +754,11 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
   </div>
 </div>
 
+<!-- logic hint card: explains the next deduction while the board shows it -->
+<div id="hxc" role="dialog" aria-live="polite" aria-labelledby="hxt" hidden>
+  <p id="hxt"></p>
+  <div class="row2"><button class="btn pri" id="hxgo">לסמן ×</button><button class="btn sec2" id="hxno">לא עכשיו</button></div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div id="flash"></div>
@@ -862,7 +904,7 @@ const shiftDay=(o,k)=>{const d=new Date(o.y,o.m,o.d+k);return{y:d.getFullYear(),
 const chapter=L=>{const c=Math.floor((L-1)/10);return{num:c+1,name:CHAPTERS[c%CHAPTERS.length]}};
 
 /* economy */
-const ECON={hearts:3,hintStart:5,hintPrice:40,freezePrice:60,packPrice:120,rarePackPrice:260,heartsPrice:30,chestEvery:5,packGoal:12,luckyChance:.15,
+const ECON={hearts:3,hintStart:5,hintPrice:40,freezePrice:60,packPrice:120,rarePackPrice:260,heartsPrice:30,chestEvery:5,packGoal:12,xhStart:8,xhPrice:20,luckyChance:.15,
   base:{5:10,6:15,7:20,8:25,9:35}};
 const LOGIN=[{fe:10,h:1},{fe:20,h:1},{fe:0,h:2},{fe:30,h:2},{fe:20,h:2,card:'r'},{fe:50,h:3},{fe:100,h:4,card:'e',fz:1}];
 const QUESTS=[
@@ -877,8 +919,8 @@ const QUESTS=[
  {id:'fast',t:'לפתור שלב בפחות מ-2 דקות',n:1,ev:'fast',r:30}];
 
 let S={v:VER,mode:'car',car:{lvl:1,max:1},rnd:{n:6,d:0,seed:1},best:{},stars:{},times:{},score:0,auto:true,snd:true,vib:true,rules:true,first:'x',
-  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:50,inv:{hint:ECON.hintStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0};
-let P,M=[],hist=[],t=0,hints=0,miss=0,extra=0,lsc=0,combo=0,mc=0,done=false,cells=[],units=[],drag=null,TD=today(),pending=null,discCtx='win',RC=[],FP='';
+  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:50,inv:{hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0};
+let P,M=[],hist=[],t=0,hints=0,xu=0,miss=0,extra=0,lsc=0,combo=0,mc=0,done=false,cells=[],units=[],drag=null,TD=today(),pending=null,discCtx='win',RC=[],FP='';
 const hot=window.claude?.hot;
 const mode=()=>S.mode;
 function spec(){
@@ -887,7 +929,7 @@ function spec(){
   const L=S.car.lvl;return{...careerSpec(L),seed:L};
 }
 const key=()=>mode()==='day'?`d-${dkey(TD)}`:mode()==='rnd'?`r-${S.rnd.n}-${S.rnd.d}-${S.rnd.seed}`:`c-${S.car.lvl}`;
-function save(){S.cur[mode()]={k:key(),f:FP,m:M.join(''),t,h:hints,e:miss,x:extra,sc:lsc,cb:combo,mc,done};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.cur[mode()]={k:key(),f:FP,m:M.join(''),t,h:hints,e:miss,x:extra,sc:lsc,cb:combo,mc,xu,done};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const heartsLeft=()=>Math.max(0,ECON.hearts+extra-miss);
 
 /* sound: soft bell / marimba notes; correct owls climb a pentatonic scale */
@@ -962,7 +1004,7 @@ function play(m,o={}){
   load(o);scrollTo(0,0);
 }
 addEventListener('hashchange',()=>{if(location.hash!=='#game'&&document.body.dataset.v==='game'){save();showHome()}});
-function goHome(){save();if(location.hash==='#game')history.back();else showHome()}
+function goHome(){if(HX)closeHint();save();if(location.hash==='#game')history.back();else showHome()}
 
 function homeUI(){
   TD=today();
@@ -987,6 +1029,7 @@ function heartsUI(hit){const h=$('hearts'),left=heartsLeft(),tot=Math.max(ECON.h
 function walletUI(){
   $('fe').textContent=S.fe;$('hn').textContent=S.inv.hint;
   const b=$('hbadge');if(S.inv.hint>0){b.textContent=S.inv.hint;b.className='badge'}else{b.textContent=ECON.hintPrice;b.className='badge buy'}
+  const xb=$('xbadge');if(S.inv.xh>0){xb.textContent=S.inv.xh;xb.className='badge'}else{xb.textContent=ECON.xhPrice;xb.className='badge buy'}
   $('wdot').hidden=!claimable();
 }
 function scoreUI(bump){$('score').textContent=num(lsc);if(bump){const e=$('score');e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
@@ -999,8 +1042,8 @@ function load(o={}){
   RC=regionColors(n,P.reg,sp.seed*31+n);
   const c=S.cur[mode()];
   // a save is used only if it belongs to exactly this board
-  if(c&&c.k===key()&&c.f===FP&&c.m&&c.m.length===n*n){M=[...c.m].map(Number);t=c.t|0;hints=c.h|0;miss=c.e|0;extra=c.x|0;lsc=c.sc|0;combo=c.cb|0;mc=c.mc|0;done=!!c.done}
-  else{M=Array(n*n).fill(0);t=0;hints=0;miss=0;extra=0;lsc=0;combo=0;mc=0;done=false}
+  if(c&&c.k===key()&&c.f===FP&&c.m&&c.m.length===n*n){M=[...c.m].map(Number);t=c.t|0;hints=c.h|0;miss=c.e|0;extra=c.x|0;lsc=c.sc|0;combo=c.cb|0;mc=c.mc|0;xu=c.xu|0;done=!!c.done}
+  else{M=Array(n*n).fill(0);t=0;hints=0;xu=0;miss=0;extra=0;lsc=0;combo=0;mc=0;done=false}
   hist=[];units=[];
   for(let i=0;i<n;i++){units.push([...Array(n).keys()].map(x=>i*n+x));units.push([...Array(n).keys()].map(y=>y*n+i))}
   for(let g=0;g<n;g++)units.push(P.reg.map((v,k)=>v===g?k:-1).filter(k=>k>=0));
@@ -1066,7 +1109,6 @@ function paint(quiet,from=-1){
   [...$('trk').children].forEach((e,g)=>e.classList.toggle('on',have.has(g)));
   $('time').textContent=fmt(t);
   $('wrap').classList.toggle('won',done);
-  $('undo').disabled=!hist.length||done;
   if(!done&&A.owls.length===n&&!A.bad.size)win();
 }
 
@@ -1098,10 +1140,11 @@ function glowRegion(k){const g=P.reg[k];cells.forEach((c,j)=>{if(P.reg[j]===g){c
 
 function win(){
   done=true;
-  const m=mode(),day=m==='day',rnd=m==='rnd',k=key(),n=P.n,perfect=!hints&&!miss;
-  const st=3-Math.min(2,hints+(miss?1:0));
+  const m=mode(),day=m==='day',rnd=m==='rnd',k=key(),n=P.n,perfect=!hints&&!xu&&!miss;
+  const st=3-Math.min(2,hints+(xu>=2?1:0)+(miss?1:0));
   // level bonuses on top of the owl points
-  const par=n*n*3,bonus=150+50*n+(perfect?250:0)+Math.max(0,par-t)*3;
+  // level score = points for each owl placed during play + bonuses at the end (shown as a breakdown in the celebration)
+  const par=n*n*3,parts=[['ינשופים במקום',lsc],['סיום השלב',150+50*n],['בלי טעויות ורמזים',perfect?250:0],['מהירות',Math.max(0,par-t)*3]].filter(p=>p[1]>0),bonus=parts.slice(1).reduce((a,p)=>a+p[1],0);
   let first=false,prev=null,avg=null;
   if(day){const p=S.daily.done[dkey(TD)];first=!p;S.daily.done[dkey(TD)]={t:p?Math.min(p.t,t):t,st:Math.max(p?.st||0,st)}}
   else if(rnd)first=true;
@@ -1114,7 +1157,7 @@ function win(){
   const lucky=first&&Math.random()<ECON.luckyChance;if(lucky)fe*=2;
   S.fe+=fe;
   let chest=null;
-  if(first&&!day){S.solved=(S.solved||0)+1;if(S.solved%ECON.chestEvery===0){chest={fe:25,h:1};S.fe+=chest.fe;S.inv.hint+=chest.h}}
+  if(first&&!day){S.solved=(S.solved||0)+1;if(S.solved%ECON.chestEvery===0){chest={fe:25,h:1,x:2};S.fe+=chest.fe;S.inv.hint+=chest.h;S.inv.xh+=chest.x}}
   const ppBefore=S.pp||0,ppGain=!first?0:day?4+st:rnd?Math.max(1,st-1):st+(perfect?1:0);
   S.pp=ppBefore+ppGain;pending=null;
   if(S.pp>=ECON.packGoal){S.pp-=ECON.packGoal;S.packs=(S.packs||0)+1;pending=draw(S.packs%3===0||day?'r':'c')}
@@ -1129,7 +1172,7 @@ function win(){
   $('m-k').textContent=day?'יומית':rnd?'אקראי':'שלב';$('m-v').textContent=day?`${TD.d}.${TD.m+1}`:rnd?`${n}×${n}`:S.car.lvl;
   $('stars').innerHTML=[1,2,3].map(()=>STAR(false)).join('');
   $('wp').textContent=praise({perfect,fast:t<par/2,n,day,rnd});
-  const notes=[hints?(hints===1?'רמז אחד':`${hints} רמזים`):'',miss?(miss===1?'טעות אחת':`${miss} טעויות`):''].filter(Boolean).join(' · ');
+  const notes=[hints?(hints===1?'רמז אחד':`${hints} רמזים`):'',xu?(xu===1?'סימון × אחד':`${xu} סימוני ×`):'',miss?(miss===1?'טעות אחת':`${miss} טעויות`):''].filter(Boolean).join(' · ');
   const dname=day?'החידה היומית':`לוח ${n}×${n}`;
   if(day){$('wl').innerHTML=`פתרת את החידה היומית ב-<b>${fmt(t)}</b>`;const s=streak();$('ws').innerHTML=`רצף של <b>${s}</b> ${s===1?'יום':'ימים'} · חידה חדשה מחכה מחר`}
   else{
@@ -1141,8 +1184,10 @@ function win(){
     else line=`הפעם הראשונה שלך ב${dname}`;
     $('ws').innerHTML=line+(notes?` · ${notes}`:' · בלי טעויות ובלי רמזים');
   }
-  $('wrew').innerHTML=`<span class="pill sc">${TR}<b id="wsc">0</b></span><span class="pill">${FE}+<b id="wfe">0</b></span>`+(lucky?'<span class="pill lucky">מזל! ×2</span>':'')+
-    (chest?`<span class="pill chest">${CH}+${chest.fe} ${HI}+${chest.h}</span>`:'');
+  $('wbd').innerHTML=parts.map(p=>`<span>${p[0]} <b>${num(p[1])}</b></span>`).join('<i>+</i>');
+  lsc=levelScore;scoreUI(true);
+  $('wrew').innerHTML=`<span class="pill sc">${TR}ניקוד <b id="wsc">0</b></span><span class="pill">${FE}+<b id="wfe">0</b> נוצות לחנות</span>`+(lucky?'<span class="pill lucky">מזל! ×2</span>':'')+
+    (chest?`<span class="pill chest">${CH}+${chest.fe} ${HI}+${chest.h} ×+${chest.x}</span>`:'');
   // the pack meter fills during the celebration; a full meter means a pack to open
   const showCp=ppGain>0,PK='<svg viewBox="0 0 24 24"><use href="#ic-card"/></svg>';
   $('wcp').innerHTML=showCp?`${PK}<span class="pbar"><i style="width:${ppBefore/ECON.packGoal*100}%"></i></span><span id="wpp">${ppBefore}/${ECON.packGoal}</span>`:'';
@@ -1336,13 +1381,75 @@ B.addEventListener('keydown',e=>{
   else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();setCell(k,0)}
 });
 addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!document.body.classList.contains('lock')){e.preventDefault();undo()}
+  if(e.key==='Escape'&&HX){closeHint();return}
   if(e.key==='Escape'){for(const id of['zoom','set','rndp'])if(!$(id).hidden){closeOv(id);return}for(const id of['helpv','rewv','album','pathv'])if(!$(id).hidden){closeView(id);return}}
 });
 function undo(){if(done||!hist.length)return;M=hist.pop();combo=0;comboUI();sfx.clear();paint(true);save()}
-$('undo').onclick=undo;
-$('clear').onclick=()=>{if(done||!M.some(v=>v))return;push();M=M.map(()=>0);combo=0;comboUI();sfx.clear();paint(true);save();toast('הלוח נוקה. "ביטול" מחזיר אותו')};
 $('hint').onclick=hint;
+$('hintx').onclick=hintX;
+$('hxno').onclick=()=>closeHint();
+$('hxgo').onclick=()=>applyHint();
+
+/* "Mark ×": finds the simplest next deduction on the current board, shows it and explains it in words.
+   Order follows the difficulty tiers: a wrong ×, a forced owl, one-unit confinement, two-unit confinement, look-ahead, three-unit confinement. */
+const RNAMES=['האדום','הכתום','הצהוב','הירוק','הטורקיז','הכחול','הסגול','הוורוד','האפור'];
+let HX=null;
+function deduce(){
+  const n=P.n,N=n*n,R=k=>Math.floor(k/n),C=k=>k%n,near=(a,b)=>R(a)===R(b)||C(a)===C(b)||P.reg[a]===P.reg[b]||(Math.abs(R(a)-R(b))<2&&Math.abs(C(a)-C(b))<2);
+  const owls=[...Array(N).keys()].filter(k=>M[k]===2),peer=new Uint8Array(N);
+  for(const o of owls)for(let k=0;k<N;k++)if(k!==o&&near(k,o))peer[k]=1;
+  const wx=P.sol.find(k=>M[k]===1);
+  if(wx!=null)return{kind:'wrong',focus:[],cells:[wx],text:'ה-× המסומן כאן מסתיר מקום של ינשוף, אז כדאי למחוק אותו.',btn:'למחוק את ה-×'};
+  if(!S.auto){const c=[...Array(N).keys()].filter(k=>peer[k]&&M[k]===0);if(c.length){const o=owls.find(o=>c.some(k=>near(k,o)));
+    return{kind:'x',focus:[o],cells:c.filter(k=>near(k,o)),text:'ינשוף תופס את השורה שלו, את העמודה שלו, את העץ שלו ואת כל המשבצות שנוגעות בו. בכל אלה אין עוד ינשוף.'}}}
+  const cand=k=>M[k]===0&&!peer[k];
+  const tag=g=>{const i=COLORS.indexOf(RC[g]);return`<b style="background:${RC[g]}">העץ ${RNAMES[i]}</b>`};
+  const U=[[],[],[]];
+  for(let i=0;i<n;i++){U[0].push({t:0,i,cells:[...Array(n).keys()].map(x=>i*n+x),nm:`שורה ${i+1}`});U[1].push({t:1,i,cells:[...Array(n).keys()].map(y=>y*n+i),nm:`עמודה ${i+1}`})}
+  for(let g=0;g<n;g++)U[2].push({t:2,i:g,cells:P.reg.map((v,k)=>v===g?k:-1).filter(k=>k>=0),nm:tag(g)});
+  const all=[...U[0],...U[1],...U[2]],open=u=>!u.cells.some(k=>M[k]===2);
+  const list=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' ו'+a[a.length-1];
+  for(const u of all){if(!open(u))continue;const c=u.cells.filter(cand);
+    if(c.length===1)return{kind:'owl',focus:u.cells,cells:c,text:`ב${u.nm} נשארה רק משבצת אחת פנויה, אז הינשוף חייב לשבת בה.`,btn:'להושיב ינשוף'}}
+  const idx=[k=>R(k),k=>C(k),k=>P.reg[k]];
+  const combos=(arr,k)=>{const out=[],rec=(s,a)=>{if(a.length===k){out.push(a);return}for(let i=s;i<arr.length;i++)rec(i+1,[...a,arr[i]])};rec(0,[]);return out};
+  const confine=k=>{for(const [a,b] of [[2,0],[2,1],[0,2],[1,2]]){const A=U[a].filter(open);if(A.length<=k)continue;
+    for(const set of combos(A,k)){const inSet=new Set(set.flatMap(u=>u.cells)),tgt=new Set();set.forEach(u=>u.cells.forEach(c=>{if(cand(c))tgt.add(idx[b](c))}));
+      if(tgt.size!==k)continue;const lines=[...tgt].map(t=>U[b][t]);
+      const cells=lines.flatMap(l=>l.cells.filter(c=>cand(c)&&!inSet.has(c)));if(!cells.length)continue;
+      const kind=b===0?'שורה':b===1?'עמודה':'עץ',kinds=b===0?'השורות':b===1?'העמודות':'העצים';
+      let text;
+      if(k===1&&a===2)text=`הינשוף של ${set[0].nm} יכול לשבת רק ב${lines[0].nm}. בכל ${kind} יש ינשוף אחד בלבד, אז בשאר המשבצות ב${lines[0].nm} אין ינשוף.`;
+      else if(k===1)text=`ב${set[0].nm} הינשוף יכול לשבת רק בתוך ${lines[0].nm}. בכל עץ יש ינשוף אחד בלבד, אז בשאר ${lines[0].nm} אין ינשוף.`;
+      else if(a===2)text=`ל${list(set.map(u=>u.nm))} יש מקום רק בתוך ${list(lines.map(l=>l.nm))}. ${k} העצים האלה ממלאים את ${kinds} האלה, אז בשאר המשבצות שם אין ינשוף.`;
+      else text=`הינשופים של ${list(set.map(u=>u.nm))} יכולים לשבת רק בתוך ${list(lines.map(l=>l.nm))}. ${k} ינשופים ל-${k} עצים, אז בשאר המשבצות של העצים האלה אין ינשוף.`;
+      return{kind:'x',focus:[...inSet].filter(cand),cells,text}}}return null};
+  const look=()=>{for(let k=0;k<N;k++){if(!cand(k))continue;const gone=new Set([k,...[...Array(N).keys()].filter(j=>j!==k&&near(j,k))]);
+    const u=all.find(u=>open(u)&&!u.cells.includes(k)&&u.cells.every(c=>!cand(c)||gone.has(c)));
+    if(u)return{kind:'x',focus:u.cells.filter(cand),cells:[k],text:`אם ינשוף היה יושב במשבצת המסומנת, ל${u.nm} לא הייתה נשארת אף משבצת פנויה. לכן שם אין ינשוף.`}}return null};
+  return confine(1)||confine(2)||look()||confine(3);
+}
+function hintX(){
+  if(!P||done||HX)return;
+  if(S.inv.xh<=0){ask({t:'נגמרו סימוני ה-×',p:`סימוני × מגיעים מתיבת היער, ממתנת הכניסה ומבונוס המשימות. אפשר גם לקנות אחד ב-${ECON.xhPrice} נוצות (יש לך ${S.fe}).`,
+    y:`לקנות · ${ECON.xhPrice} נוצות`,yOk:S.fe>=ECON.xhPrice,n:'לא עכשיו',onY:()=>{S.fe-=ECON.xhPrice;S.inv.xh++;walletUI();save();sfx.coin();hintX()}});return}
+  const d=deduce();
+  if(!d){toast('לא נמצא צעד פשוט מכאן. נסו "מציאת ינשוף"');return}
+  HX=d;const n=P.n,c0=d.cells[0];
+  document.body.classList.add('hintmode');
+  cells.forEach((c,k)=>{const tg=d.cells.includes(k),fo=d.focus.includes(k);c.classList.toggle('tg',tg);c.classList.toggle('ow',tg&&d.kind==='owl');c.classList.toggle('fo',fo&&!tg);c.classList.toggle('dim',!tg&&!fo);
+    if(tg){const dd=Math.max(Math.abs(Math.floor(k/n)-Math.floor(c0/n)),Math.abs(k%n-c0%n));c.style.setProperty('--d',`${dd*50}ms`)}});
+  $('hxt').innerHTML=d.text;$('hxgo').textContent=d.btn||(d.cells.length>1?`לסמן × ב-${d.cells.length} משבצות`:'לסמן ×');
+  $('hxc').hidden=false;$('hxgo').focus();
+}
+function closeHint(){HX=null;document.body.classList.remove('hintmode');$('hxc').hidden=true;cells.forEach(c=>c.classList.remove('tg','ow','fo','dim'))}
+function applyHint(){
+  const d=HX;if(!d)return;closeHint();
+  S.inv.xh--;xu++;walletUI();combo=0;comboUI();
+  if(d.kind==='wrong'){push();M[d.cells[0]]=0;sfx.clear();paintAll();save();return}
+  if(d.kind==='owl'){setCell(d.cells[0],2,'hint');flashCell(d.cells[0]);save();return}
+  push();d.cells.forEach((k,i)=>{M[k]=1;setTimeout(sfx.x,i*70)});paint(true);save();
+}
 $('ctx').onclick=()=>{const m=mode();if(m==='car')openPath();else if(m==='rnd')ask({t:'לוח חדש?',p:'הלוח הנוכחי יוחלף בלוח אקראי חדש באותו גודל וקושי.',y:'לוח חדש',n:'ביטול',onY:()=>{S.rnd.seed=Math.floor(Math.random()*1e9);S.cur.rnd=null;load()}});else goHome()};
 $('g-home').onclick=goHome;
 $('g-set').onclick=()=>openSettings();
@@ -1475,12 +1582,12 @@ function showLogin(){
 $('lgget').onclick=()=>{
   if(!loginNow()){closeOv('login');return}
   const r=loginReward(loginDay());S.login.claimed=dkey(TD);
-  S.fe+=r.fe;S.inv.hint+=r.h;if(r.fz)S.inv.freeze+=r.fz;
+  S.fe+=r.fe;S.inv.hint+=r.h;S.inv.xh+=r.h+1;if(r.fz)S.inv.freeze+=r.fz;
   let card=r.card?draw(r.card):null;
   if(S.login.total%10===0&&!card)card=draw('r');
   save();walletUI();closeOv('login');sfx.coin();
   const [x,y]=at($('wallet'));FX.burst(x,y,30,['#ffd43b','#fff3b0'],{kind:'spark',v:6});
-  toast(`קיבלת ${[r.fe?`${r.fe} נוצות`:'',r.h?`${r.h} רמזים`:'',r.fz?'שומר רצף':''].filter(Boolean).join(', ')}`);
+  toast(`קיבלת ${[r.fe?`${r.fe} נוצות`:'',r.h?`${r.h} רמזים ו-${r.h+1} סימוני ×`:'',r.fz?'שומר רצף':''].filter(Boolean).join(', ')}`);
   if(document.body.dataset.v==='home')homeUI();
   if(card)setTimeout(()=>showCard(card),600);
 };
@@ -1491,12 +1598,13 @@ function renderRew(){
   const q=quests(),FZ='<svg viewBox="0 0 24 24"><use href="#ic-freeze"/></svg>';
   const into=(S.solved||0)%ECON.chestEvery,allDone=q.list.every(it=>it.c);
   const shop=[
-    {id:'hint',ico:'ic-hint',t:'רמז',d:'פותר משבצת אחת',p:ECON.hintPrice},
+    {id:'hint',ico:'ic-find',t:'מציאת ינשוף',d:'מושיב ינשוף אחד במקומו',p:ECON.hintPrice},
+    {id:'xh',ico:'ic-xhint',t:'סימון ×',d:'מסביר ומסמן את הצעד הבא',p:ECON.xhPrice},
     {id:'freeze',ico:'ic-freeze',t:'שומר רצף',d:'מציל את הרצף ביום שפספסת',p:ECON.freezePrice},
     {id:'pack',ico:'ic-card',t:'חבילת ינשופים',d:'קלף אקראי לאוסף',p:ECON.packPrice},
     {id:'rare',ico:'ic-chest',t:'חבילה נדירה',d:'נדיר ומעלה',p:ECON.rarePackPrice}];
   $('rw').innerHTML=
-   `<div class="bal"><div><b>${TR}${num(S.score)}</b><small>ניקוד</small></div><div><b>${FE}${S.fe}</b><small>נוצות</small></div><div><b>${HI}${S.inv.hint}</b><small>רמזים</small></div><div><b>${FZ}${S.inv.freeze}</b><small>שומרי רצף</small></div></div>`+
+   `<div class="bal"><div><b>${TR}${num(S.score)}</b><small>ניקוד</small></div><div><b>${FE}${S.fe}</b><small>נוצות</small></div><div><b>${HI}${S.inv.hint}·${S.inv.xh}</b><small>רמזים · סימון ×</small></div><div><b>${FZ}${S.inv.freeze}</b><small>שומרי רצף</small></div></div>`+
    `<div class="sec"><h3>מתנת כניסה יומית <small>${S.login.streak} ימים ברצף · ${S.login.total} ימי משחק</small></h3><p>נכנסים כל יום והמתנה גדלה. פספוס של יום מחזיר ליום 1, אלא אם יש שומר רצף.</p><div class="cal">${calHTML()}</div>`+
      (loginNow()?`<p style="text-align:center;margin-top:12px"><button class="ab ready" id="rlog">לקבל את מתנת היום</button></p>`:'')+`</div>`+
    `<div class="sec"><h3>משימות היום <small>מתחדשות בחצות</small></h3>`+q.list.map((it,i)=>{const d=QUESTS.find(x=>x.id===it.id),ok=it.p>=d.n;
@@ -1507,9 +1615,9 @@ function renderRew(){
    `<div class="sec"><h3>חנות <small>משלמים בנוצות שהרווחתם</small></h3><div class="shop">`+shop.map(s=>`<div><svg class="ico" viewBox="0 0 24 24"><use href="#${s.ico}"/></svg><b>${s.t}</b><small>${s.d}</small><button class="ab${S.fe>=s.p?' ready':''}" data-buy="${s.id}" data-p="${s.p}"${S.fe<s.p?' disabled':''}>${FE}${s.p}</button></div>`).join('')+`</div></div>`;
   $('rlog')?.addEventListener('click',()=>{closeView('rewv');showLogin()});
   $('rw').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const it=q.list[+b.dataset.q],d=QUESTS.find(x=>x.id===it.id);if(it.c||it.p<d.n)return;it.c=true;S.fe+=d.r;sfx.coin();const [x,y]=at(b);FX.burst(x,y,24,['#ffd43b','#fff3b0'],{kind:'spark',v:5});save();walletUI();renderRew()});
-  $('rbonus').onclick=()=>{if(q.b||!q.list.every(it=>it.c))return;q.b=true;S.inv.hint+=1;const c=draw('r');save();walletUI();renderRew();sfx.coin();setTimeout(()=>showCard(c),300)};
+  $('rbonus').onclick=()=>{if(q.b||!q.list.every(it=>it.c))return;q.b=true;S.inv.hint+=1;S.inv.xh+=2;const c=draw('r');save();walletUI();renderRew();sfx.coin();setTimeout(()=>showCard(c),300)};
   $('rw').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const p=+b.dataset.p;if(S.fe<p)return;S.fe-=p;const id=b.dataset.buy;
-    if(id==='hint'){S.inv.hint++;toast('קנית רמז')}else if(id==='freeze'){S.inv.freeze++;toast('קנית שומר רצף')}else{const c=draw(id==='rare'?'r':'c');setTimeout(()=>showCard(c),200)}
+    if(id==='hint'){S.inv.hint++;toast('קנית רמז מציאת ינשוף')}else if(id==='xh'){S.inv.xh+=1;toast('קנית רמז סימון ×')}else if(id==='freeze'){S.inv.freeze++;toast('קנית שומר רצף')}else{const c=draw(id==='rare'?'r':'c');setTimeout(()=>showCard(c),200)}
     sfx.coin();save();walletUI();renderRew()});
 }
 $('wallet').onclick=openRew;
@@ -1530,7 +1638,7 @@ $('reset').onclick=e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){
   const keep={auto:S.auto,snd:S.snd,vib:S.vib,rules:S.rules,first:S.first};
   S=Object.assign(fresh(),keep);checkLogin();setSkin(1);closeOv('set');showHome();toast('ההתקדמות אופסה')};
 function fresh(){return{v:VER,mode:'car',car:{lvl:1,max:1},rnd:{n:6,d:0,seed:1},best:{},stars:{},times:{},score:0,auto:true,snd:true,vib:true,rules:true,first:'x',
-  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:50,inv:{hint:ECON.hintStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0}}
+  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:50,inv:{hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0}}
 
 /* install (PWA) */
 let deferred=null;
@@ -1566,9 +1674,14 @@ setInterval(()=>{
   mini('r1','aaaaaaaaaaaaaaaa','..x.xxox..x...x.');
   mini('r2','aabbaabbccddccdd','.o.....oo.....o.');
   mini('r3','abbbaabbcccdcddd','.....!....!.....');
-  mini('s1','aabbaabbccddccdd','.o.....oo.....o.');
-  mini('s2','aaaaaaaaaaaaaaaa','..x.xxox..x...x.');
-  mini('s3','abbbaabbcccdcddd','.....!....!.....');
+  // 3×3 pictograms: o owl, x mark, . empty; letters pick the cell colour
+  const pict=(id,cols,marks)=>{const s=32;let o='';[...marks].forEach((m,k)=>{const x=(k%3)*s,y=Math.floor(k/3)*s,c=cols[k]==='b'?'#4dabf7':cols[k]==='c'?'#94d82d':'#ffa94d';
+    o+=`<rect x="${x+1.5}" y="${y+1.5}" width="${s-3}" height="${s-3}" rx="5" fill="${c}"/>`;
+    if(m==='o')o+=`<use href="#owl" x="${x+3}" y="${y+3}" width="${s-6}" height="${s-6}"/>`;
+    if(m==='x')o+=`<path d="M${x+10} ${y+10}L${x+s-10} ${y+s-10}M${x+s-10} ${y+10}L${x+10} ${y+s-10}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`});$(id).innerHTML=o};
+  pict('s1','aabaabccc','xo.xx....');
+  pict('s2','aaaaaaaaa','.x.xox.x.');
+  pict('s3','aaaaaaaaa','xxxxoxxxx');
 }
 
 function start(d){
@@ -1586,7 +1699,7 @@ function start(d){
       if(!s.coll){for(let i=0;i<Math.floor(solved/10);i++)draw('c')}
       if(solved)setTimeout(()=>toast(`עדכנו את הלוחות: כולם פתירים עכשיו בהיגיון. ממשיכים בקריירה משלב ${L}`),1200);
     }
-    S.inv=Object.assign({hint:ECON.hintStart,freeze:0},S.inv||{});S.login=Object.assign({last:null,streak:0,total:0,claimed:null},S.login||{});
+    S.inv=Object.assign({hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},S.inv||{});S.login=Object.assign({last:null,streak:0,total:0,claimed:null},S.login||{});
     S.daily=Object.assign({done:{}},S.daily||{});S.coll=S.coll&&Object.keys(S.coll).length?S.coll:{1:1};S.v=VER;
   }
   setSkin(S.skin||1);
