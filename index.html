@@ -147,8 +147,6 @@ body.hintmode #board{pointer-events:none}
 #hxc .btn{min-height:52px;margin:0}
 #hxc .btn.sec2{background:#e6dabf;color:#26180c;box-shadow:0 4px 0 #cdbd98}
 /* rules strip: three small cards with pictograms */
-.rstrip div{background:#fff7e8;color:#3b2a1b;font-weight:500}
-.rstrip svg{width:34px;height:34px;border-radius:0}
 
 /* game screen */
 #gamev{padding-top:max(10px,env(safe-area-inset-top,0px))}
@@ -177,10 +175,10 @@ body.hintmode #board{pointer-events:none}
 #combo{background:linear-gradient(#ffe066,#ffa94d);color:#2a1406;font-weight:700}
 #combo.pop{animation:tin .4s cubic-bezier(.3,1.8,.5,1)}
 .rstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.rstrip div{display:flex;align-items:center;gap:7px;background:var(--s1);border-radius:12px;padding:6px 8px;font-size:12.5px;line-height:1.2}
-.rstrip svg{width:30px;height:30px;flex:none;border-radius:6px}
+.rstrip div{display:flex;align-items:center;gap:7px;background:#fff7e8;color:#3b2a1b;font-weight:500;border-radius:12px;padding:6px 8px;font-size:12.5px;line-height:1.2;box-shadow:0 3px 0 #c9b28a}
+.rstrip svg{width:32px;height:32px;flex:none}
 .daily{display:none;background:var(--s1);border-radius:16px;padding:8px 12px}
-body.day .daily{display:block}
+body.day .daily{display:none}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .week span{display:grid;place-items:center;aspect-ratio:1;width:100%;max-width:34px;margin:auto;border-radius:50%;background:var(--s2);font-size:13px;color:var(--mute)}
 .week .ok{background:var(--acc);color:var(--accink);font-weight:700}
@@ -190,9 +188,9 @@ body.day .daily{display:block}
 .board-wrap{grid-area:board;justify-self:center;position:relative;width:min(100%,600px,max(300px,calc(100svh - 340px)))}
 @media(min-width:940px){.board-wrap{width:min(100%,600px,max(340px,calc(100svh - 120px)))}}
 .trk{display:flex;justify-content:center;gap:5px;margin-bottom:10px;flex-wrap:wrap}
-.trk span{width:30px;height:30px;border-radius:50%;background:var(--f);opacity:.32;display:grid;place-items:center;transition:opacity .25s}
+.trk span{width:28px;height:28px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 3px var(--f);display:grid;place-items:center;transition:background .25s}
 .trk span svg{width:26px;height:26px;opacity:0;transition:opacity .25s;margin-top:-2px}
-.trk span.on{opacity:1;box-shadow:0 0 0 2px #fff7e8,0 3px 8px #0006}
+.trk span.on{background:var(--f);box-shadow:0 0 0 2px #fff7e8,0 3px 8px #0006}
 .trk span.on svg{opacity:1}
 .trk span.pop{animation:tpop .55s cubic-bezier(.3,1.8,.5,1)}
 @keyframes tpop{0%{transform:scale(.6)}60%{transform:scale(1.3)}100%{transform:none}}
@@ -518,7 +516,7 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
   <symbol id="ic-gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2" fill="#ff5d73"/><rect x="2" y="6.5" width="20" height="4.5" rx="1.5" fill="#ff8aa0"/><path d="M12 6.5V21" stroke="#ffd43b" stroke-width="3"/><path d="M12 6.5C10 2 6 3 7.5 5.6 8.5 7 12 6.5 12 6.5zM12 6.5c2-4.5 6-3.5 4.5-.9-1 1.4-4.5.9-4.5.9z" fill="#ffd43b"/></symbol>
   <symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#7ee0c8"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.7.3-1.2 1-1.2 1.8v.6" stroke="#143526" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.3" fill="#143526"/></symbol>
   <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 8.5V13l3 2M9.5 2.5h5" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></symbol>
-  <symbol id="ic-find" viewBox="0 0 24 24"><g transform="translate(1 1) scale(.17)"><use href="#owl"/></g><circle cx="16.5" cy="15.5" r="4.2" fill="#ffffff80" stroke="#2f6249" stroke-width="2"/><path d="M19.6 18.6l3 3" stroke="#2f6249" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="ic-find" viewBox="0 0 24 24"><path d="M15.4 15.4l5.6 5.6" stroke="#8a5a35" stroke-width="3.4" stroke-linecap="round"/><circle cx="10" cy="10" r="8" fill="#f7e5c4" stroke="#2f6249" stroke-width="2.2"/><path d="M4.9 5.3l2.3 2M15.1 5.3l-2.3 2" stroke="#8a5632" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.3" cy="9.7" r="2.6" fill="#ff9a3c"/><circle cx="12.7" cy="9.7" r="2.6" fill="#ff9a3c"/><circle cx="7.3" cy="9.9" r="1.35" fill="#1b120c"/><circle cx="12.7" cy="9.9" r="1.35" fill="#1b120c"/><path d="M9.1 12.2h1.8L10 13.8z" fill="#e8742a"/></symbol>
   <symbol id="ic-xhint" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="13" height="13" rx="3" fill="#ff6b6b"/><path d="M6 6l6 6M12 6l-6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M13.5 21.5l1-4 6.5-6.5 3 3-6.5 6.5z" fill="#ffd43b" stroke="#8a5a35" stroke-width="1.2" stroke-linejoin="round"/><path d="M13.5 21.5l1-4 3 3z" fill="#f1e3c6"/></symbol>
   <symbol id="ic-trophy" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="#ffd43b"/><path d="M7 5H4c0 3 1.5 4.5 3.3 4.8M17 5h3c0 3-1.5 4.5-3.3 4.8" stroke="#ffd43b" stroke-width="2" fill="none"/><path d="M10 13h4l.6 4h-5.2z" fill="#e0a21a"/><rect x="7.5" y="17" width="9" height="3.5" rx="1" fill="#8a5a35"/></symbol>
 </svg>
@@ -1092,7 +1090,7 @@ function load(o={}){
     ctxBtn('מסלול','<path d="M5 18a2 2 0 1 0 0-.1M19 6a2 2 0 1 0 0-.1M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6"/>')}
   else if(m==='rnd'){$('g-lbl').textContent='אקראי';$('g-lv').textContent=`${n}×${n}`;$('g-sub').innerHTML=`משחק אקראי · ${RNDD[S.rnd.d].t}${pips(P.tier)}`;
     ctxBtn('לוח חדש','<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>')}
-  else{$('g-lbl').textContent='יומית';$('g-lv').textContent=`${TD.d}.${TD.m+1}`;$('g-sub').innerHTML=`החידה של יום ${DAYS[TD.w]} · ${n}×${n}${pips(P.tier)}`;
+  else{$('g-lbl').textContent='יומית';$('g-lv').textContent=`${TD.d}.${TD.m+1}`;{const s=streak();$('g-sub').innerHTML=`החידה של יום ${DAYS[TD.w]} · ${n}×${n}${s?` · רצף ${s} ${s===1?'יום':'ימים'}`:''}${pips(P.tier)}`}
     ctxBtn('בית','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>')}
   $('rstrip').hidden=!S.rules;
   dailyUI();heartsUI();walletUI();scoreUI();comboUI();

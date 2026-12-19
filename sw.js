@@ -1,7 +1,7 @@
 // Offline support.
 // The page itself is fetched from the network first, so players always get the newest version when online;
 // the cached copy is used only when there is no connection. Other files (icons, fonts) are served from cache and refreshed in the background.
-const CACHE = 'owl-grove-v9';
+const CACHE = 'owl-grove-v10';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
