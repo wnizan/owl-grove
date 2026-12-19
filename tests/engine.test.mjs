@@ -59,10 +59,13 @@ test('difficulty rises with the career', () => {
   assert.ok(!G.careerSpec(31).boss);
 });
 
-test('daily puzzles for a whole year are valid', () => {
+test('daily puzzles for a whole year are valid and stay friendly', () => {
   for (let d = 0; d < 365; d++) {
-    const [n, lo, hi] = G.DAYSPEC[d % 7];
-    checkBoard(n, G.generate(n, 50000 + 20800 + d, lo, hi), `day ${d}`);
+    const [n, lo, hi] = G.DAYSPEC[d % 7], p = G.generate(n, 50000 + 20800 + d, lo, hi);
+    checkBoard(n, p, `day ${d}`);
+    // a daily puzzle should be finishable without hints: at most 8×8 and never needing look-ahead (tier 4+)
+    assert.ok(n <= 8, `day ${d}: board at most 8×8`);
+    assert.ok(p.tier <= 3, `day ${d}: no look-ahead needed (tier ${p.tier})`);
   }
 });
 

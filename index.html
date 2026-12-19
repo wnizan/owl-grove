@@ -858,7 +858,8 @@ const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שיש
 const MONTHS=['בינואר','בפברואר','במרץ','באפריל','במאי','ביוני','ביולי','באוגוסט','בספטמבר','באוקטובר','בנובמבר','בדצמבר'];
 // career: [last level of the stage, board size, easiest and hardest logic tier]
 const CAREER=[[5,5,1,2],[12,6,1,2],[20,6,2,3],[30,7,1,3],[40,7,3,4],[55,8,2,4],[70,8,4,5],[90,9,2,4],[1e9,9,4,5]];
-const DAYSPEC=[[6,1,2],[6,2,3],[7,2,3],[7,3,4],[8,3,4],[8,4,5],[9,4,5]]; // Sunday first: harder towards the weekend
+// Sunday first, a little harder towards the weekend, but never above 8×8 and never needing look-ahead (tier 4+): a daily puzzle should be finishable without hints
+const DAYSPEC=[[6,1,2],[6,1,2],[7,1,2],[7,2,3],[7,2,3],[8,2,3],[8,2,3]];
 const RNDD=[{t:'קל',r:[1,2]},{t:'בינוני',r:[3,4]},{t:'קשה',r:[4,5]}];
 const TIERNAME=['','קל','קל','בינוני','קשה','מומחה'];
 function careerSpec(L){let [,n,lo,hi]=CAREER.find(x=>L<=x[0]);const boss=L>=20&&L%10===0;if(boss){lo=Math.max(lo,4);hi=5}return{n,lo,hi,boss}}
