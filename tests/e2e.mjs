@@ -1,0 +1,218 @@
+// End-to-end tests: plays the real game in a headless Chromium browser (Edge or Chrome) at phone size.
+// No packages to install: it talks to the browser over the DevTools protocol with Node's built-in WebSocket.
+//   node tests/e2e.mjs            (set CHROME_PATH to use a specific browser)
+import { createServer } from 'node:http';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, dirname, extname, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- a tiny static server for the game folder ---------- */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '') || 'index.html';
+  if (path.includes('..')) { res.writeHead(403).end(); return; }
+  try { const body = await readFile(join(root, path)); res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(body); }
+  catch { res.writeHead(404).end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/index.html`;
+
+/* ---------- start a headless browser ---------- */
+const candidates = [process.env.CHROME_PATH,
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const browserPath = candidates.find(p => existsSync(p));
+if (!browserPath) { console.error('No Chrome/Edge found. Set CHROME_PATH.'); process.exit(2); }
+const profile = await mkdtemp(join(tmpdir(), 'owl-e2e-'));
+const port = 9300 + Math.floor(Math.random() * 500);
+// CI runners (GitHub Actions on Ubuntu) block the browser's own sandbox, so it is turned off only there
+const browser = spawn(browserPath, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', ...(process.env.CI ? ['--no-sandbox'] : []),
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+
+let targets;
+for (let i = 0; i < 100 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch { await sleep(100); } }
+const pageTarget = targets.find(t => t.type === 'page');
+const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
+await new Promise(r => ws.addEventListener('open', r));
+let msgId = 0; const pending = new Map(), consoleErrors = [];
+ws.addEventListener('message', e => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+  if (m.method === 'Runtime.exceptionThrown') consoleErrors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') consoleErrors.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+});
+const cdp = (method, params = {}) => new Promise(r => { const id = ++msgId; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+await cdp('Runtime.enable'); await cdp('Page.enable');
+await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+
+// run code in the page; the helpers below are available to every snippet
+const HELPERS = `
+  const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const cellsEl=()=>[...document.querySelectorAll('#board .c')], v=k=>cellsEl()[k].dataset.v||'';
+  const tapAt=k=>{const c=cellsEl()[k],r=c.getBoundingClientRect(),o={bubbles:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2,pointerId:1,button:0,isPrimary:true};
+    c.dispatchEvent(new PointerEvent('pointerdown',o));$('board').dispatchEvent(new PointerEvent('pointerup',o))};
+  const dbl=async k=>{tapAt(k);await sleep(90);tapAt(k);await sleep(380)};
+  // read the board from the screen (each region has its own colour) and solve it, like a player would
+  const solveScreen=()=>{const cs=cellsEl(),n=Math.round(Math.sqrt(cs.length)),cols=cs.map(c=>c.style.getPropertyValue('--f')),ids=[...new Set(cols)],reg=cols.map(c=>ids.indexOf(c));
+    let sol=null;const uc=[],ur=[],cur=[];const go=i=>{if(i===n){sol=cur.map((x,i)=>i*n+x);return true}for(let x=0;x<n;x++){const g=reg[i*n+x];if(uc[x]||ur[g]||(i&&Math.abs(cur[i-1]-x)<2))continue;uc[x]=ur[g]=1;cur[i]=x;if(go(i+1))return true;uc[x]=ur[g]=0}return false};go(0);return{n,sol}};
+  const hearts=()=>document.querySelectorAll('#hearts svg:not(.off)').length;
+  const noSideScroll=()=>document.documentElement.scrollWidth<=innerWidth+1;
+  const closeGifts=async()=>{for(let i=0;i<3;i++){if(!$('login').hidden){$('lgget').click();await sleep(800)}if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(300)}}};
+  const store=()=>JSON.parse(localStorage.getItem('owl-grove-v1')||'null');
+`;
+async function run(body) {
+  const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${HELPERS}\n${body}\n})()`, awaitPromise: true, returnByValue: true });
+  if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
+  return r.result.result.value;
+}
+async function open(url = base, { clear = false } = {}) {
+  if (clear) { await cdp('Page.navigate', { url }); await sleep(600); await run(`localStorage.clear();`); }
+  await cdp('Page.navigate', { url }); await sleep(1600);
+}
+
+/* ---------- the scenarios ---------- */
+const results = [];
+async function scenario(name, fn) {
+  const before = consoleErrors.length, t0 = Date.now();
+  try { await fn(); if (consoleErrors.length > before) throw new Error('console errors: ' + consoleErrors.slice(before).join(' | ')); results.push([name, true]); console.log(`✔ ${name} (${Date.now() - t0}ms)`); }
+  catch (e) { results.push([name, false, e.message]); console.log(`✖ ${name}\n    ${e.message}`); }
+}
+const check = (cond, msg) => { if (!cond) throw new Error(msg); };
+
+await scenario('first start: home screen, daily gift, nothing overflows the phone width', async () => {
+  await open(base, { clear: true });
+  const r = await run(`return{view:document.body.dataset.v,login:!$('login').hidden,fe:+$('fe').textContent,wide:noSideScroll(),level:$('hc-t').textContent}`);
+  check(r.view === 'home', 'starts on the home screen');
+  check(r.login, 'daily gift is offered');
+  check(r.level === 'שלב 1', 'career starts at level 1, got ' + r.level);
+  check(r.wide, 'home screen fits the width');
+  const g = await run(`$('lgget').click();await sleep(700);return{fe:+$('fe').textContent,h:+$('hn').textContent,login:!$('login').hidden}`);
+  check(!g.login && g.fe > r.fe, 'gift adds feathers and closes');
+});
+
+await scenario('taps: tap marks ×, tap again erases, double tap places an owl', async () => {
+  const r = await run(`await closeGifts();$('h-car').click();await sleep(700);
+    const {n,sol}=solveScreen(),empty=[...Array(n*n).keys()].find(k=>!sol.includes(k));
+    const out={};tapAt(empty);await sleep(450);out.x=v(empty);tapAt(empty);await sleep(450);out.erased=v(empty);
+    await dbl(sol[0]);out.owl=v(sol[0]);out.score=$('score').textContent;out.view=document.body.dataset.v;out.wide=noSideScroll();
+    const sizes=new Set(cellsEl().map(c=>Math.round(c.getBoundingClientRect().width*10)));out.sameSize=sizes.size===1;return out`);
+  check(r.view === 'game', 'career opens the game screen');
+  check(r.x === 'x', 'one tap marks ×, got ' + r.x);
+  check(r.erased === '' || r.erased === 'a', 'second tap erases, got ' + r.erased);
+  check(r.owl === 'o', 'double tap places an owl');
+  check(r.score !== '0', 'a correct owl scores points');
+  check(r.sameSize, 'all cells are the same size');
+  check(r.wide, 'game screen fits the width');
+});
+
+await scenario('mistake: costs a heart, turns into ×, cancels a bonus, no points taken', async () => {
+  const r = await run(`const {n,sol}=solveScreen(),h0=hearts(),s0=$('score').textContent;
+    const wrong=[...Array(n*n).keys()].find(k=>!sol.includes(k)&&!['o','a','x'].includes(v(k)));
+    await dbl(wrong);await sleep(800);return{h0,h1:hearts(),cell:v(wrong),s0,s1:$('score').textContent,toast:$('toast').textContent}`);
+  check(r.h1 === r.h0 - 1, `heart lost (${r.h0} → ${r.h1})`);
+  check(r.cell === 'x', 'wrong owl becomes ×');
+  check(r.s1 === r.s0, 'score is not reduced');
+  check(/בונוס/.test(r.toast), 'player is told a bonus was cancelled: ' + r.toast);
+});
+
+await scenario('"Mark ×" hint: explains, highlights, applies, uses one hint', async () => {
+  const r = await run(`const x0=+$('xbadge').textContent;$('hintx').click();await sleep(500);
+    const shown={card:!$('hxc').hidden,text:$('hxt').textContent,targets:document.querySelectorAll('.c.tg').length,dim:document.querySelectorAll('.c.dim').length};
+    $('hxgo').click();await sleep(600);return{...shown,x0,x1:+$('xbadge').textContent,mode:document.body.classList.contains('hintmode')}`);
+  check(r.card && r.text.length > 20, 'hint card with an explanation');
+  check(r.targets >= 1, 'cells to mark are highlighted');
+  check(r.dim > 0, 'the rest of the board is dimmed');
+  check(r.x1 === r.x0 - 1 && !r.mode, 'one hint used and the board is back to normal');
+});
+
+await scenario('"Find an owl" hint places a correct owl', async () => {
+  const r = await run(`const h0=+$('hbadge').textContent,o0=cellsEl().filter(c=>c.dataset.v==='o').length;$('hint').click();await sleep(500);
+    const {sol}=solveScreen();return{h0,h1:+$('hbadge').textContent,o0,o1:cellsEl().filter(c=>c.dataset.v==='o').length,right:cellsEl().every((c,k)=>c.dataset.v!=='o'||sol.includes(k))}`);
+  check(r.o1 === r.o0 + 1 && r.right, 'one more owl, in a right place');
+  check(r.h1 === r.h0 - 1, 'one owl hint used');
+});
+
+await scenario('progress is saved and restored after reloading', async () => {
+  const before = await run(`await sleep(300);return cellsEl().map(c=>c.dataset.v==='o'?'o':c.dataset.v==='x'?'x':'.').join('')`);
+  await open(base);
+  const after = await run(`await closeGifts();$('h-car').click();await sleep(700);return cellsEl().map(c=>c.dataset.v==='o'?'o':c.dataset.v==='x'?'x':'.').join('')`);
+  check(before === after, `same owls and × after reload\n    before ${before}\n    after  ${after}`);
+});
+
+await scenario('a save never lands on a different board (fingerprint)', async () => {
+  await run(`const s=store();s.cur.car.f='not-this-board';localStorage.setItem('owl-grove-v1',JSON.stringify(s));`);
+  await open(base);
+  const r = await run(`await closeGifts();$('h-car').click();await sleep(700);return cellsEl().filter(c=>['o','x'].includes(c.dataset.v)).length`);
+  check(r === 0, 'a save for another board is ignored');
+});
+
+await scenario('solving a level: celebration, score breakdown, pack meter, next level', async () => {
+  const r = await run(`const {sol}=solveScreen();for(const k of sol){if(v(k)==='o')continue;if(v(k)==='x'){tapAt(k);await sleep(400)}await dbl(k)}
+    await sleep(3800);
+    const out={win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,bd:$('wbd').textContent,score:$('wsc').textContent,go:$('go').textContent,meter:($('wpp')||{}).textContent,wide:noSideScroll()};
+    $('go').click();await sleep(900);if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(800)}
+    out.level=$('g-lv').textContent;out.max=store().car.max;return out`);
+  check(r.win, 'celebration opens');
+  check(r.stars >= 1 && r.stars <= 3, 'stars shown');
+  check(/ינשופים במקום/.test(r.bd), 'score breakdown shown: ' + r.bd);
+  check(+r.score.replace(/\D/g, '') > 0, 'level score counted up');
+  check(r.wide, 'celebration fits the width');
+  check(r.level === '2' && r.max >= 2, `next level opens and unlocks (level ${r.level}, max ${r.max})`);
+});
+
+await scenario('daily puzzle: solve it, streak counts, home shows it done with a countdown', async () => {
+  const r = await run(`$('g-home').click();await sleep(600);$('h-day').click();await sleep(1200);
+    const view=document.body.dataset.v,cells=cellsEl().length;const {sol}=solveScreen();for(const k of sol)await dbl(k);await sleep(3800);
+    const win=!$('win').hidden;$('go').click();await sleep(900);if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(800)}
+    return{view,cells,win,home:document.body.dataset.v,btn:$('hd-b').textContent,cd:$('hd-t').textContent,done:Object.keys(store().daily.done).length}`);
+  check(r.view === 'game' && r.cells >= 36, 'daily board opens');
+  check(r.win, 'daily celebration');
+  check(r.done >= 1, 'daily marked done');
+  check(r.home === 'home' && /✓/.test(r.btn) && /\d\d:\d\d:\d\d/.test(r.cd), 'home shows ✓ and a countdown');
+});
+
+await scenario('random game: pick 8×8 hard, get an 8×8 board', async () => {
+  const r = await run(`$('h-rnd').click();await sleep(300);document.querySelector('#rp-n [data-n="8"]').click();document.querySelector('#rp-d [data-d="2"]').click();$('rp-go').click();await sleep(1500);
+    return{cells:cellsEl().length,sub:$('g-sub').textContent}`);
+  check(r.cells === 64, '8×8 board, got ' + r.cells);
+  check(/קשה/.test(r.sub), 'labelled hard');
+});
+
+await scenario('path, album, rewards and help screens open and close', async () => {
+  const r = await run(`$('g-home').click();await sleep(600);const out={};
+    $('h-path').click();await sleep(500);out.nodes=document.querySelectorAll('.node').length;out.locked=document.querySelectorAll('.node.lock').length;$('pback').click();await sleep(200);
+    $('h-alb').click();await sleep(400);out.cards=document.querySelectorAll('#agrid .hcard').length;$('aback').click();await sleep(200);
+    $('h-rew').click();await sleep(400);out.shop=document.querySelectorAll('[data-buy]').length;out.quests=document.querySelectorAll('[data-q]').length;$('rback').click();await sleep(200);
+    $('h-help').click();await sleep(300);out.help=!$('helpv').hidden;$('hback').click();await sleep(200);
+    out.locked2=document.body.classList.contains('lock');return out`);
+  check(r.nodes > 5 && r.locked > 0, 'path shows levels, future ones locked');
+  check(r.cards === 16, '16 album cards');
+  check(r.shop >= 4 && r.quests === 3, 'shop and 3 daily missions');
+  check(r.help, 'help screen opens');
+  check(!r.locked2, 'page scrolls again after closing');
+});
+
+await scenario('old save from the first version migrates safely', async () => {
+  await run(`localStorage.setItem('owl-grove-v1',JSON.stringify({mode:'lv',diff:2,lvl:[12,3,7,1,1],best:{'5-1':30,'5-2':40,'6-1':60},stars:{'5-1':3},cur:{0:{k:'5-12',m:'2200100000020000000000000',t:5,done:true}},coll:{1:2,9:1},skin:9,fe:310,inv:{hint:7,freeze:1},login:{last:'2020-01-01',streak:4,total:9,claimed:'2020-01-01'}}))`);
+  await open(base);
+  const r = await run(`const s0=store();await closeGifts();const s=store();return{v:s0.v,car:s0.car.lvl,fe:s0.fe,skin:s0.skin,coll:Object.keys(s0.coll),oldBoard:'5-1' in s0.best,xh:s0.inv.xh}`);
+  check(r.v === 3, 'save upgraded');
+  check(r.car === 4, 'career resumes after 3 solved levels → level 4, got ' + r.car);
+  check(r.fe === 310 && r.skin === 9 && r.coll.includes('9') && r.coll.length === 2, `feathers, chosen owl and album kept (${JSON.stringify(r)})`);
+  check(!r.oldBoard, 'old board results dropped');
+  check(r.xh > 0, 'new × hints added');
+});
+
+/* ---------- report ---------- */
+ws.close(); browser.kill(); server.close();
+await sleep(300); await rm(profile, { recursive: true, force: true }).catch(() => {});
+const failed = results.filter(r => !r[1]);
+console.log(`\n${results.length - failed.length}/${results.length} end-to-end scenarios passed`);
+process.exit(failed.length ? 1 : 0);
