@@ -156,10 +156,11 @@ await scenario('a save never lands on a different board (fingerprint)', async ()
 await scenario('solving a level: celebration, score breakdown, pack meter, next level', async () => {
   const r = await run(`const {sol}=solveScreen();for(const k of sol){if(v(k)==='o')continue;if(v(k)==='x'){tapAt(k);await sleep(400)}await dbl(k)}
     await sleep(3800);
-    const out={win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,bd:$('wbd').textContent,score:$('wsc').textContent,go:$('go').textContent,meter:($('wpp')||{}).textContent,wide:noSideScroll()};
+    const out={dancer:$('dOwl').innerHTML===document.querySelector('#owl').innerHTML,win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,bd:$('wbd').textContent,score:$('wsc').textContent,go:$('go').textContent,meter:($('wpp')||{}).textContent,wide:noSideScroll()};
     $('go').click();await sleep(900);if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(800)}
     out.level=$('g-lv').textContent;out.max=store().car.max;return out`);
   check(r.win, 'celebration opens');
+  check(r.dancer, 'the dancing owl is the owl in use');
   check(r.stars >= 1 && r.stars <= 3, 'stars shown');
   check(/ינשופים במקום/.test(r.bd), 'score breakdown shown: ' + r.bd);
   check(+r.score.replace(/\D/g, '') > 0, 'level score counted up');
@@ -167,15 +168,15 @@ await scenario('solving a level: celebration, score breakdown, pack meter, next 
   check(r.level === '2' && r.max >= 2, `next level opens and unlocks (level ${r.level}, max ${r.max})`);
 });
 
-await scenario('daily puzzle: solve it, streak counts, home shows it done with a countdown', async () => {
+await scenario('daily puzzle: solve it, streak counts, then it leaves the home screen until tomorrow', async () => {
   const r = await run(`$('g-home').click();await sleep(600);$('h-day').click();await sleep(1200);
     const view=document.body.dataset.v,cells=cellsEl().length;const {sol}=solveScreen();for(const k of sol)await dbl(k);await sleep(3800);
     const win=!$('win').hidden;$('go').click();await sleep(900);if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(800)}
-    return{view,cells,win,home:document.body.dataset.v,btn:$('hd-b').textContent,cd:$('hd-t').textContent,done:Object.keys(store().daily.done).length}`);
+    return{view,cells,win,home:document.body.dataset.v,gone:$('h-day').hidden,cd:$('hd-t').textContent,done:Object.keys(store().daily.done).length}`);
   check(r.view === 'game' && r.cells >= 36, 'daily board opens');
   check(r.win, 'daily celebration');
   check(r.done >= 1, 'daily marked done');
-  check(r.home === 'home' && /✓/.test(r.btn) && /\d\d:\d\d:\d\d/.test(r.cd), 'home shows ✓ and a countdown');
+  check(r.home === 'home' && r.gone && /הבאה/.test(r.cd) && /\d\d:\d\d:\d\d/.test(r.cd), 'solved daily leaves the home screen until tomorrow, a countdown stays');
 });
 
 await scenario('random game: pick 8×8 hard, get an 8×8 board', async () => {
@@ -208,6 +209,30 @@ await scenario('old save from the first version migrates safely', async () => {
   check(r.fe === 310 && r.skin === 9 && r.coll.includes('9') && r.coll.length === 2, `feathers, chosen owl and album kept (${JSON.stringify(r)})`);
   check(!r.oldBoard, 'old board results dropped');
   check(r.xh > 0, 'new × hints added');
+});
+
+await scenario('owl pack: fits the phone, no sideways scroll, clear "use this owl" button', async () => {
+  await run(`const s=store();s.fe=999;localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  await open(base);
+  const r = await run(`await closeGifts();$('h-rew').click();await sleep(500);document.querySelector('[data-buy=pack]').click();await sleep(800);
+    const packOpen=!$('disc').hidden,ox=getComputedStyle($('disc')).overflowX;$('pack').click();await sleep(1500);
+    const c=document.querySelector('#dcard .hcard').getBoundingClientRect(),fits=c.left>=0&&c.right<=innerWidth;
+    const b=$('duse'),label=b.textContent,was=b.disabled;let after='';if(!was){b.click();await sleep(300);after=b.textContent}
+    const id=+b.dataset.id;$('dgo').click();await sleep(400);$('rback').click();await sleep(200);return{packOpen,ox,fits,label,after,id,skin:store().skin,was}`);
+  check(r.packOpen, 'a pack opens from the shop');
+  check(r.ox === 'hidden', 'the pack screen never scrolls sideways');
+  check(r.fits, 'the card fits the screen width');
+  check(/השתמש|בשימוש/.test(r.label), 'clear button: ' + r.label);
+  if (!r.was) check(/בשימוש/.test(r.after) && r.skin === r.id, 'pressing it puts that owl on the board');
+});
+
+await scenario('owls on the board come alive: each blinks, hops or tilts within 10-30 seconds', async () => {
+  const r = await run(`$('h-car').click();await sleep(800);const {sol}=solveScreen();await dbl(sol[0]);await dbl(sol[1]);
+    const seen=new Set(),lid=getComputedStyle(document.querySelector('.olid')).fill;
+    for(let i=0;i<34;i++){await sleep(1000);for(const k of sol.slice(0,2)){const c=cellsEl()[k];for(const a of ['i-blink','i-blink2','i-hop','i-tilt'])if(c.classList.contains(a))seen.add(k)}}
+    return{moved:seen.size,lid}`);
+  check(r.moved === 2, 'both placed owls moved at least once in 34 seconds (' + r.moved + ')');
+  check(r.lid && r.lid !== 'none', 'eyelids are drawn in the owl face colour');
 });
 
 /* ---------- report ---------- */
