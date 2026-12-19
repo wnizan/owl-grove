@@ -321,20 +321,31 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
 @keyframes spin{to{transform:rotate(360deg)}}
 .dancer{position:relative;width:100%;height:100%;overflow:visible;animation:up .7s cubic-bezier(.3,1.5,.5,1) .35s backwards}
 @keyframes up{from{transform:translateY(40%) scale(.6);opacity:0}}
-#dz{transform-box:fill-box;transform-origin:50% 100%}
-.d1 #dz{animation:sway .5s ease-in-out infinite alternate}
-@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg) translateY(-6px)}}
-.d2 #dz{animation:hop2 .4s cubic-bezier(.3,0,.7,1) infinite alternate}
-@keyframes hop2{from{transform:scale(1.08,.92)}to{transform:translateY(-26px) scale(.96,1.05)}}
-.d3 #dz{animation:wig .3s ease-in-out infinite alternate}
-@keyframes wig{from{transform:translateX(-12px) rotate(-6deg)}to{transform:translateX(12px) rotate(6deg)}}
-.d4 #dz{animation:spin2 1.6s cubic-bezier(.5,0,.5,1) infinite}
-@keyframes spin2{0%,60%{transform:none}80%{transform:translateY(-30px) scale(1.05)}90%{transform:translateY(-30px) rotate(180deg)}100%{transform:rotate(360deg)}}
-.wl,.wr{transform-box:fill-box;transform-origin:50% 6%}
-.wl{animation:fla .26s ease-in-out infinite alternate}
-.wr{animation:flb .26s ease-in-out infinite alternate}
-@keyframes fla{to{transform:rotate(60deg)}}
-@keyframes flb{to{transform:rotate(-60deg)}}
+/* the celebration dance, one 2.4s loop: crouch, jump with two wing beats, soft landing, happy sway */
+#dz{transform-box:fill-box;transform-origin:50% 100%;animation:dance 2.4s cubic-bezier(.45,0,.4,1) .9s infinite}
+@keyframes dance{
+  0%{transform:none}
+  9%{transform:scale(1.07,.9)}
+  20%{transform:translateY(-34px) scale(.95,1.06)}
+  30%{transform:translateY(-42px) rotate(-3deg)}
+  40%{transform:translateY(0) scale(1.09,.9)}
+  47%{transform:scale(.98,1.02)}
+  52%{transform:none}
+  64%{transform:rotate(-7deg) translateX(-5px)}
+  76%{transform:rotate(7deg) translateX(5px)}
+  88%{transform:rotate(-3deg)}
+  100%{transform:none}}
+.wl,.wr{transform-box:fill-box;transform-origin:50% 8%;animation:2.4s ease-in-out .9s infinite}
+.wl{animation-name:wingL}.wr{animation-name:wingR}
+@keyframes wingL{0%,12%{transform:none}19%{transform:rotate(38deg)}25%{transform:rotate(8deg)}31%{transform:rotate(38deg)}39%,58%{transform:none}64%{transform:rotate(14deg)}70%,100%{transform:none}}
+@keyframes wingR{0%,12%{transform:none}19%{transform:rotate(-38deg)}25%{transform:rotate(-8deg)}31%{transform:rotate(-38deg)}39%,70%{transform:none}76%{transform:rotate(-14deg)}82%,100%{transform:none}}
+#dhat{transform-box:fill-box;transform-origin:50% 100%;animation:hat 2.4s ease-in-out .95s infinite}
+@keyframes hat{0%,15%{transform:none}24%{transform:rotate(10deg)}36%{transform:rotate(-8deg)}44%{transform:rotate(6deg)}54%{transform:none}66%{transform:rotate(-6deg)}78%{transform:rotate(6deg)}90%,100%{transform:none}}
+#dsh{transform-box:fill-box;transform-origin:center;animation:shadow 2.4s cubic-bezier(.45,0,.4,1) .9s infinite}
+@keyframes shadow{0%,9%{transform:none;opacity:.35}25%,32%{transform:scale(.6);opacity:.15}40%{transform:scale(1.1);opacity:.4}52%,100%{transform:none;opacity:.35}}
+#dOwl>ellipse:first-child{display:none}
+.lid{transform-box:fill-box;transform-origin:center;transform:scaleY(0);animation:blink 3.4s 1.6s infinite}
+@keyframes blink{0%,90%,100%{transform:scaleY(0)}94%{transform:scaleY(1)}}
 .spk path{transform-box:fill-box;transform-origin:center;animation:tw 1.2s ease-in-out infinite}
 .spk path:nth-child(2){animation-delay:.3s}.spk path:nth-child(3){animation-delay:.6s}.spk path:nth-child(4){animation-delay:.9s}
 @keyframes tw{0%,100%{transform:scale(.3);opacity:.3}50%{transform:scale(1.1);opacity:1}}
@@ -628,13 +639,15 @@ footer{background:var(--cream);color:#6a5640;padding-bottom:max(26px,env(safe-ar
     <h2 class="holo-t" id="wt" data-t="מדהים!">מדהים!</h2>
     <div class="stage">
       <div class="rays"></div><div class="pedestal"></div>
-      <svg class="dancer d1" id="dancer" viewBox="0 0 200 220" aria-hidden="true">
+      <svg class="dancer" id="dancer" viewBox="0 0 200 220" aria-hidden="true">
         <g class="spk" fill="#ffd43b"><path d="M22 60l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M176 48l2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5z"/><path d="M170 150l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M30 160l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+        <ellipse id="dsh" cx="100" cy="196" rx="40" ry="7" fill="#000" opacity=".35"/>
         <g id="dz">
-          <g class="wl"><ellipse id="w1" cx="62" cy="150" rx="15" ry="32" fill="#6b3f22"/></g>
-          <g class="wr"><ellipse id="w2" cx="138" cy="150" rx="15" ry="32" fill="#6b3f22"/></g>
+          <g class="wl"><ellipse id="w1" cx="66" cy="148" rx="13" ry="28" fill="#6b3f22"/></g>
+          <g class="wr"><ellipse id="w2" cx="134" cy="148" rx="13" ry="28" fill="#6b3f22"/></g>
           <g id="dOwl" transform="translate(30 60) scale(1.4)"></g>
-          <g transform="translate(100 94) rotate(-14)"><path d="M-15 0 L0 -38 L15 0Z" fill="#ff5d73"/><path d="M-10 -12 L10 -12 M-5 -25 L5 -25" stroke="#ffd43b" stroke-width="4" stroke-linecap="round"/><circle cy="-40" r="6" fill="#ffd43b"/></g>
+          <ellipse class="lid" id="lid1" cx="83.2" cy="121" rx="14" ry="13.5" fill="#f7e5c4"/><ellipse class="lid" id="lid2" cx="116.8" cy="121" rx="14" ry="13.5" fill="#f7e5c4"/>
+          <g transform="translate(100 94) rotate(-14)"><g id="dhat"><path d="M-15 0 L0 -38 L15 0Z" fill="#ff5d73"/><path d="M-10 -12 L10 -12 M-5 -25 L5 -25" stroke="#ffd43b" stroke-width="4" stroke-linecap="round"/><circle cy="-40" r="6" fill="#ffd43b"/></g></g>
         </g>
       </svg>
     </div>
@@ -1197,7 +1210,7 @@ function win(){
   const owned=Object.keys(S.coll).map(Number);
   const dancer=pending?.fresh?pending.o:owlById(owned[Math.floor(Math.random()*owned.length)]);
   $('dOwl').innerHTML=owlSVG(dancer);$('w1').setAttribute('fill',dancer.s);$('w2').setAttribute('fill',dancer.s);
-  $('dancer').setAttribute('class','dancer d'+(1+Math.floor(Math.random()*4)));
+  $('lid1').setAttribute('fill',dancer.f);$('lid2').setAttribute('fill',dancer.f);
   $('wpath').hidden=m!=='car';$('again').hidden=false;
   // board finale: owls hop in a wave and a holographic sweep crosses the board
   let i=0;cells.forEach(c=>{if(c.dataset.v==='o')c.style.setProperty('--d',`${(i++)*70}ms`)});
