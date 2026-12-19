@@ -101,6 +101,17 @@ await scenario('first start: home screen, daily gift, nothing overflows the phon
   check(!g.login && g.fe > r.fe, 'gift adds feathers and closes');
 });
 
+await scenario('tutorial: a new player learns the three rules on tiny boards, then level 1 opens', async () => {
+  const r = await run(`await closeGifts();$('h-car').click();await sleep(400);const open=!$('tut').hidden,cells=()=>[...document.querySelectorAll('#tut-b .c')];
+    cells()[0].click();await sleep(200);const wrong=$('tut-fb').textContent;
+    for(const k of [14,13,7]){cells()[k].click();await sleep(200);if($('tut-go').hidden)return{open,wrong,stuck:k};$('tut-go').click();await sleep(300)}
+    await sleep(800);return{open,wrong,closed:$('tut').hidden,view:document.body.dataset.v,seen:store().tut}`);
+  check(r.open, 'the tutorial opens on the first press of the main button');
+  check(r.wrong.length > 5, 'a wrong tap explains why: ' + r.wrong);
+  check(!r.stuck, 'each lesson accepts its answer (stuck at ' + r.stuck + ')');
+  check(r.closed && r.view === 'game' && r.seen === 1, 'after the last lesson, level 1 opens and the tutorial is remembered');
+});
+
 await scenario('taps: tap marks ×, tap again erases, double tap places an owl', async () => {
   const r = await run(`await closeGifts();$('h-car').click();await sleep(700);
     const {n,sol}=solveScreen(),empty=[...Array(n*n).keys()].find(k=>!sol.includes(k));
@@ -194,11 +205,11 @@ await scenario('daily puzzle: solve it, streak counts, then it leaves the home s
   const r = await run(`$('g-home').click();await sleep(600);$('h-day').click();await sleep(1200);
     const view=document.body.dataset.v,cells=cellsEl().length;const {sol}=solveScreen();for(const k of sol)await dbl(k);await sleep(3800);
     const win=!$('win').hidden;$('go').click();await sleep(900);if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(800)}
-    return{view,cells,win,home:document.body.dataset.v,gone:$('h-day').hidden,cd:$('hd-t').textContent,done:Object.keys(store().daily.done).length}`);
+    return{view,cells,win,home:document.body.dataset.v,gone:$('h-day').hidden,sc:$('hsc').textContent,done:Object.keys(store().daily.done).length}`);
   check(r.view === 'game' && r.cells >= 36, 'daily board opens');
   check(r.win, 'daily celebration');
   check(r.done >= 1, 'daily marked done');
-  check(r.home === 'home' && r.gone && /הבאה/.test(r.cd) && /\d\d:\d\d:\d\d/.test(r.cd), 'solved daily leaves the home screen until tomorrow, a countdown stays');
+  check(r.home === 'home' && r.gone && /\d/.test(r.sc), 'solved daily leaves the home screen until tomorrow; the home screen shows the score (' + r.sc + ')');
 });
 
 await scenario('random game: pick 8×8 hard, get an 8×8 board', async () => {
