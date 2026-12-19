@@ -68,7 +68,7 @@ const HELPERS = `
     let sol=null;const uc=[],ur=[],cur=[];const go=i=>{if(i===n){sol=cur.map((x,i)=>i*n+x);return true}for(let x=0;x<n;x++){const g=reg[i*n+x];if(uc[x]||ur[g]||(i&&Math.abs(cur[i-1]-x)<2))continue;uc[x]=ur[g]=1;cur[i]=x;if(go(i+1))return true;uc[x]=ur[g]=0}return false};go(0);return{n,sol}};
   const hearts=()=>document.querySelectorAll('#hearts svg:not(.off)').length;
   const noSideScroll=()=>document.documentElement.scrollWidth<=innerWidth+1;
-  const closeGifts=async()=>{for(let i=0;i<3;i++){if(!$('login').hidden){$('lgget').click();await sleep(800)}if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(300)}}};
+  const closeGifts=async()=>{for(let i=0;i<3;i++){if(!$('login').hidden){$('lgget').click();await sleep(800)}if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(300)}await sleep(200);if(!$('news').hidden){$('nwok').click();await sleep(300)}}};
   const store=()=>JSON.parse(localStorage.getItem('owl-grove-v1')||'null');
 `;
 async function run(body) {
