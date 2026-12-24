@@ -95,6 +95,10 @@ def cal():
     box((0, 0, -.1), (1.4, .22, 1.35), w, bevel=.1); box((0, -.02, .5), (1.44, .26, .42), r, bevel=.1)
     for x in (-.4, .4): cyl((x, -.02, .74), .07, .34, g)
     shape(star_pts(.36, .19), .04, mat('#ffb52b', **P), loc=(0, -.17, -.2), bevel=.05)
+def clock():
+    r = mat('#e5435c', **P); g = gold(); cyl((0, 0, -.08), .66, .3, r, rot=(math.pi / 2, 0, 0), bevel=.07, seg=64); cyl((0, -.14, -.08), .52, .08, mat('#fff6e2', **P), rot=(math.pi / 2, 0, 0), bevel=.02, seg=64)
+    cyl((0, 0, .66), .10, .2, g); cyl((0, 0, .80), .19, .12, g, bevel=.04); cyl((.50, 0, .50), .08, .22, g, rot=(0, .78, 0))
+    d = mat('#1f5a4a', **P); tube([(0, -.21, -.08), (0, -.21, .26)], .045, d); tube([(0, -.21, -.08), (.22, -.21, .04)], .045, d); ball((0, -.22, -.08), .08, mat('#ffb52b', **P), seg=20)
 def dice():
     box((0, 0, 0), (1.12, 1.12, 1.12), mat('#fff6e2', **P), rot=(0, 0, .5), bevel=.16)
     d = mat('#1f5a4a', **P); c, s = math.cos(.5), math.sin(.5)
@@ -137,7 +141,7 @@ def lock():
     g = gold(); box((0, 0, -.25), (1.1, .5, .9), g, bevel=.14); tube([(-.34, 0, .1), (-.34, 0, .75), (0, 0, .98), (.34, 0, .75), (.34, 0, .1)], .1, mat('#d9dee2', metal=.8, rough=.3, sheen=0))
     ball((0, -.27, -.2), .11, mat('#3a2310')); box((0, -.27, -.4), (.09, .06, .28), mat('#3a2310'), bevel=.02)
 
-ALL = dict(star=star, star_off=star_off, heart=heart, heart_off=heart_off, fe=feather, hint=hint, chest=chest, gift=gift, map=map_, album=album, help=help_, trophy=trophy, freeze=freeze, card=card, cal=cal, dice=dice, find=find, xhint=xhint, pack=pack, lock=lock)
+ALL = dict(star=star, star_off=star_off, heart=heart, heart_off=heart_off, fe=feather, hint=hint, chest=chest, gift=gift, map=map_, album=album, help=help_, trophy=trophy, freeze=freeze, card=card, cal=cal, clock=clock, dice=dice, find=find, xhint=xhint, pack=pack, lock=lock)
 if __name__ == '__main__':
     out = sys.argv[1]; names = sys.argv[2].split(',') if len(sys.argv) > 2 and sys.argv[2] else ALL
     size = int(sys.argv[3]) if len(sys.argv) > 3 else 160

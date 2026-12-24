@@ -5,37 +5,52 @@ sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
 import owls
 
-SEASON = [dict(l=('#4f9e63', '#2f7a50'), p=('#2f7f5a', '#1d5c43'), b='#a8cf6a'), dict(l=('#e58a35', '#c4562a'), p=('#7e8a3c', '#5b6a2e'), b='#f2c13a'),
-          dict(l=('#dbe9ee', '#b4cdd8'), p=('#7fb0a8', '#4f867f'), b='#f4fafc'), dict(l=('#f3a6c6', '#dd7fa8'), p=('#4fa56c', '#2f7f52'), b='#fbd3e2')]
+# per season: (underside, leaf, sunny tip) for round trees, pines and birches
+SEASON = [dict(l=('#2c8a3c', '#5fc247', '#b9ec62'), p=('#12694f', '#2aa06a', '#7bd884'), b=('#6fae2c', '#a9dd4b', '#eaf98a')),
+          dict(l=('#b8430f', '#f5852c', '#ffc65a'), p=('#5f6b1f', '#99a336', '#d8d768'), b=('#d98a10', '#ffc534', '#fff08a')),
+          dict(l=('#7fb4cf', '#cfe8f2', '#ffffff'), p=('#2f7d86', '#5fb3ad', '#c3ece2'), b=('#a9cfe0', '#e6f5fa', '#ffffff')),
+          dict(l=('#d2568c', '#f893bd', '#ffd9e8'), p=('#2c8a4c', '#5cc06a', '#b4ea86'), b=('#e07fae', '#fcb4d2', '#fff0f6'))]
 S = 0
 def M(c, **k): return mat(c, **{**dict(bump=.5, sheen=.4, scale=20), **k})
 def bark(c='#7d5232'): return mat(c, mix='#4a2c18', bump=.5, sheen=.1, scale=26, stretch=(1, 1, .3))
 def stone(c='#a9b2ad'): return mat(c, mix='#76827d', bump=.45, sheen=.1, scale=14)
 def snow(): return M('#f7fbfd')
 
+def leafy(lo, hi, top, z0=0.0, z1=1.6, bump=.35):
+    """Foliage: the colour follows the light. Undersides are deep, tops are bright, and a warm tip catches the sun."""
+    m = mat(hi, bump=bump, sheen=.25, scale=30, rough=.75); nt = m.node_tree; L = nt.links; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    g = nt.nodes.new('ShaderNodeNewGeometry'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Normal'], sep.inputs[0]); pos = nt.nodes.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], pos.inputs[0])
+    q = nt.nodes.new('ShaderNodeMath'); q.operation = 'MULTIPLY_ADD'; L.new(sep.outputs['Z'], q.inputs[0]); q.inputs[1].default_value = .40; q.inputs[2].default_value = .20
+    h = nt.nodes.new('ShaderNodeMapRange'); L.new(pos.outputs['Z'], h.inputs[0]); h.inputs[1].default_value = z0; h.inputs[2].default_value = z1; h.inputs[3].default_value = 0; h.inputs[4].default_value = .36
+    t = nt.nodes.new('ShaderNodeMath'); t.operation = 'ADD'; L.new(q.outputs[0], t.inputs[0]); L.new(h.outputs[0], t.inputs[1])
+    r = nt.nodes.new('ShaderNodeValToRGB'); e = r.color_ramp.elements; e[0].position = .12; e[0].color = rgb(lo); e[1].position = .60; e[1].color = rgb(hi); n = e.new(.95); n.color = rgb(top)
+    L.new(t.outputs[0], r.inputs[0]); L.new(r.outputs[0], b.inputs['Base Color']); return m
+
 def pine(x=0, y=0, k=1.0, seed=0):
-    a, b = SEASON[S]['p']; m = M(a, mix=b); cyl((x, y, .2 * k), .13 * k, .5 * k, bark())
-    for i, (z, r, h) in enumerate(((.62, .72, .8), (1.08, .58, .74), (1.5, .42, .7))):
-        c = cyl((x, y, z * k), r * k, h * k, m, r2=.02, bevel=.05 * k, seg=36); bpy.ops.object.modifier_apply(modifier='b')
-        for v in c.data.vertices:
-            an = math.atan2(v.co.y, v.co.x); low = max(0, .5 - v.co.z / (h * k))
-            q = 1 + .10 * low * math.sin(an * 9 + i + seed); v.co.x *= q; v.co.y *= q
-        if S == 2: cyl((x, y, (z + .17) * k), r * .62 * k, h * .62 * k, snow(), r2=.02, bevel=.04 * k)
-def tree(x=0, y=0, k=1.0, seed=0):
-    a, b = SEASON[S]['l']; m = M(a, mix=b); tube([(x, y, 0), (x + .02, y, .4 * k), (x, y, .85 * k)], .13 * k, bark(), [1.35, .9, .8])
+    m = leafy(*SEASON[S]['p'], .3 * k, 2.0 * k); cyl((x, y, .2 * k), .15 * k, .5 * k, bark())
+    for i, (z, r, h) in enumerate(((.66, .78, .82), (1.10, .62, .76), (1.52, .45, .74))):
+        c = cyl((x, y, z * k), r * k, h * k, m, r2=.05 * k, bevel=0, seg=60)
+        bm = bmesh.new(); bm.from_mesh(c.data); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True); bm.to_mesh(c.data); bm.free()
+        for v in c.data.vertices:  # scalloped skirt that hangs a little lower at each lobe
+            an = math.atan2(v.co.y, v.co.x); rr = math.hypot(v.co.x, v.co.y) / (r * k); low = max(0, .5 - v.co.z / (h * k)); w = .5 + .5 * math.cos(an * 7 + i * 1.3 + seed)
+            f = 1 + .13 * low * (w - .5); v.co.x *= f; v.co.y *= f; v.co.z -= .16 * k * w * low * rr; v.co.z += .05 * k * math.sin(math.pi * rr) * low
+        d = c.modifiers.new('r', 'REMESH'); d.mode = 'VOXEL'; d.voxel_size = .026 * k; d.use_smooth_shade = True; q = c.modifiers.new('s', 'SMOOTH'); q.iterations = 5; q.factor = .6; smooth(c)
+        if S == 2: o = cyl((x, y, (z + .20) * k), r * .66 * k, h * .62 * k, snow(), r2=.04 * k, bevel=.05 * k)
+def puffs(ps, x, y, k, m, seed=0):
     r = random.Random(seed)
-    P_ = [(0, 0, 1.35, .56), (-.42, .05, 1.08, .42), (.44, -.02, 1.12, .43), (.05, -.36, 1.08, .42), (-.1, .32, 1.15, .4), (.16, .05, 1.68, .36)]
-    o = blob([ball((x + px * k, y + py * k, pz * k), pr * k * (.95 + r.random() * .15), m, seg=24) for px, py, pz, pr in P_], m, .05 * k, 3)
-    tex = bpy.data.textures.new('c', 'CLOUDS'); tex.noise_scale = .16 * k; d = o.modifiers.new('d', 'DISPLACE'); d.texture = tex; d.strength = .13 * k; d.mid_level = .5
-    if S == 2: ball((x, y, 1.72 * k), (.42 * k, .42 * k, .22 * k), snow())
+    for px, py, pz, pr in ps: lump(ball((x + px * k, y + py * k, pz * k), pr * k * (.95 + r.random() * .1), m, seg=40), .035 * k, 3.2 / k, seed)
+def tree(x=0, y=0, k=1.0, seed=0):
+    tube([(x, y, 0), (x + .02, y, .4 * k), (x, y, .95 * k)], .15 * k, bark(), [1.4, .9, .85])
+    puffs([(0, .10, 1.34, .62), (-.56, .05, 1.10, .38), (.58, 0, 1.04, .36), (-.34, -.30, .98, .34), (.10, -.44, .94, .33), (.44, -.28, 1.30, .33), (-.42, -.18, 1.46, .36), (.06, -.34, 1.42, .36), (.26, 0, 1.78, .36), (-.14, .02, 1.88, .34)], x, y, k, leafy(*SEASON[S]['l'], .6 * k, 2.0 * k), seed)
+    if S == 2: ball((x + .2 * k, y - .1 * k, 1.98 * k), (.32 * k, .30 * k, .12 * k), snow()); ball((x - .28 * k, y - .08 * k, 1.90 * k), (.28 * k, .26 * k, .11 * k), snow())
 def birch(x=0, y=0, k=1.0):
-    w = mat('#f3efe4', bump=.2); tube([(x, y, 0), (x + .04 * k, y, .6 * k), (x, y, 1.2 * k)], .08 * k, w, [1.2, .9, .7]); d = mat('#3a332c')
-    for z, a in ((.2, 0), (.42, .4), (.66, -.3)): ball((x + a * .1 * k + .02, y - .075 * k, z * k), (.045 * k, .02 * k, .014 * k), d, seg=10)
-    c = SEASON[S]['b']; m = M(c); blob([ball((x + a * k, y + b * k, z * k), r * k, m, seg=20) for a, b, z, r in ((0, 0, 1.5, .4), (-.24, 0, 1.18, .29), (.26, -.05, 1.22, .3), (0, -.2, 1.15, .28))], m, .05 * k, 3)
+    w = mat('#f7f1e4', bump=.15); tube([(x, y, 0), (x + .04 * k, y, .6 * k), (x, y, 1.3 * k)], .095 * k, w, [1.25, .9, .7]); d = mat('#4a4038')
+    for z, a in ((.2, 0), (.42, .4), (.62, -.3)): ball((x + a * .1 * k + .02, y - .088 * k, z * k), (.05 * k, .02 * k, .016 * k), d, seg=10)
+    puffs([(0, .05, 1.52, .42), (-.26, 0, 1.16, .32), (.28, -.04, 1.20, .33), (0, -.22, 1.12, .30), (.04, -.04, 1.86, .28)], x, y, k, leafy(*SEASON[S]['b'], .8 * k, 2.1 * k))
 def bush(x=0, y=0, k=1.0):
-    a, b = SEASON[S]['l']; m = M(a, mix=b); blob([ball((x + a_ * k, y + b_ * k, z * k), r * k, m, seg=20) for a_, b_, z, r in ((0, 0, .3, .36), (-.34, 0, .2, .26), (.34, -.03, .22, .28))], m, .045 * k, 3)
-    r = mat('#f0506a', coat=.6, rough=.3, bump=0)
-    for a_, b_, z in ((-.1, -.33, .38), (.2, -.32, .24), (-.36, -.22, .24), (.1, -.2, .56), (.42, -.22, .36)): ball((x + a_ * k, y + b_ * k, z * k), .05 * k, r, seg=12)
+    puffs([(0, .05, .32, .38), (-.38, 0, .22, .27), (.38, -.03, .24, .29), (.05, -.22, .20, .25)], x, y, k, leafy(*SEASON[S]['l'], 0, .75 * k))
+    r = mat('#ff5a6e' if S != 3 else '#fff3b0', coat=.6, rough=.3, bump=0)
+    for a_, b_, z in ((-.12, -.40, .40), (.22, -.42, .28), (-.42, -.24, .28), (.44, -.28, .38), (-.02, -.25, .62)): ball((x + a_ * k, y + b_ * k, z * k), .055 * k, r, seg=12)
 def rock(x=0, y=0, k=1.0, seed=0, moss=True):
     o = lump(ball((x, y, .2 * k), 1, stone(), seg=32), .28, 1.1, seed); o.scale = (.5 * k, .4 * k, .34 * k)
     if moss: q = lump(ball((x - .04 * k, y + .02 * k, .33 * k), 1, snow() if S == 2 else M('#7cae4c', mix='#548237'), seg=28), .25, 1.4, seed + 1); q.scale = (.36 * k, .28 * k, .22 * k)
@@ -94,7 +109,7 @@ def lm0(): pine(-.75, .1, .95); pine(.1, .3, 1.25, 2); pine(.85, -.05, .8, 4); m
 def lm1(): water(1.15, .75); reeds(-1.1, .2); reeds(.75, .3, 3); lily(.2, -.2, .2); lily(-.35, .1, .15); rock(1.05, -.4, .6, 3)
 def lm2(): tree(0, 0, 1.45, 5); mush(.8, -.45, .6)
 def lm3():
-    o = lump(ball((0, .1, 0), 1, M('#4f9a5a', mix='#33774a'), seg=48), .1, 1.2, 2); o.scale = (1.5, 1.0, .75); pine(-.45, .1, .7); pine(.3, .2, .95, 3); pine(.85, -.05, .55, 5)
+    o = lump(ball((0, .1, 0), 1, leafy('#3f9a3c', '#86d153', '#d3f27c', 0, .9), seg=48), .1, 1.2, 2); o.scale = (1.5, 1.0, .75); pine(-.45, .1, .7); pine(.3, .2, .95, 3); pine(.85, -.05, .55, 5)
 def lm4(): field('poppy')
 def lm5(): water(1.2, .85); ball((.1, .75, 1.35), .42, glow('#ffe9b0', .45)); reeds(-1.15, .2); lily(-.3, -.2, .17); tube([(.1 - .25, -.05, .11), (.35, -.05, .11)], .04, glow('#ffe9b0', .4))
 def lm6():
@@ -188,15 +203,28 @@ def props():
     for i in range(20): d[f'lm{i}'] = (0, globals()[f'lm{i}'])
     return {k: v for k, v in d.items() if v}
 
+def daylight():
+    """Morning sun from the upper left and a bright sky, as on the owls"""
+    world('#dcecff', .62); t = (0, 0, .7); area((-3.4, -4.0, 9.0), t, 1.8, 980, '#fff0cf'); area((4.5, 3.0, 4.5), t, 3.0, 260, '#d8ecff'); area((3.6, -5.2, 2.0), t, 5.0, 90, '#ffe9d2', 0)
+
 def forest(names, out):
     global S
     for n in names:
         S, f = props()[n]; big = n.startswith('lm') or n.startswith('f-') or n.startswith('bridge')
-        px = 300 if big else 170; reset(px, px, 32); world('#cfe0dc', .7); rig(1.1, (0, 0, .6), False); f(); catcher()
+        px = 340 if big else 220; reset(px, px, 40); daylight(); f(); catcher()
         o = 3.7 if big else 2.6 if n[:-1] in ('pine', 'tree', 'birch') else 1.7
         ang = math.radians(38); t = (0, 0, .85 if o > 2.5 else .3)
-        if n in ('lm7', 'lm19'): o, t = 4.3, (0, 0, 1.2)  # the giants need more headroom
+        if n in ('lm2', 'lm7', 'lm19'): o, t = 4.8, (0, 0, 1.45)  # the giants need more headroom
         camera((0, -12 * math.cos(ang), t[2] + 12 * math.sin(ang)), t, ortho=o); render(f'{out}/{n}.png')
+
+def air(out):
+    """a cloud and a falling leaf for the home sky"""
+    reset(360, 200, 40); world('#dfeeff', .95); area((-3, -5, 6), (0, 0, 0), 3, 420, '#fff6e4'); m = mat('#ffffff', mix='#f6fbff', bump=0, sheen=.3)
+    for x, z, r in ((-1.15, -.18, .42), (-.55, .12, .62), (.25, .22, .74), (.95, -.02, .52), (1.45, -.24, .34), (-.1, -.25, .55)): ball((x, 0, z), (r, r * .7, r * .86), m, seg=40)
+    camera((0, -9, .3), (0, 0, 0), ortho=3.9); render(f'{out}/cloud.png')
+    reset(96, 96, 40); world('#eef3f6', .7); area((-3, -5, 5), (0, 0, 0), 2.6, 420, '#fff0d8')
+    half = [(.42 * math.sin(math.pi * t ** .8) ** .85, 1.1 * t - .5) for t in [i / 16 for i in range(17)]]; shape(half + [(-u, v) for u, v in half[-2:0:-1]], .02, mat('#8fd64c', mix='#5cb334', bump=.15, scale=30), bevel=.035)
+    tube([(0, -.06, -.75), (0, -.07, -.2), (0, -.06, .4)], .022, mat('#d6f49a', bump=0), [1.4, 1, .4]); camera((0, -9, .5), (0, 0, -.05), ortho=1.7); render(f'{out}/leaf.png')
 
 def perch(out):
     """the branch on the home screen, seen from the front like the owls"""
@@ -211,6 +239,7 @@ def perch(out):
     camera((0, -9, .5), (0, 0, .22), ortho=5.0); render(f'{out}/perch.png')
 
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); names = sys.argv[2].split(',') if len(sys.argv) > 2 else [*props(), 'perch']
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); names = sys.argv[2].split(',') if len(sys.argv) > 2 else [*props(), 'perch', 'air']
     if 'perch' in names: names.remove('perch'); perch(out)
+    if 'air' in names: names.remove('air'); air(out)
     forest(names, out)
