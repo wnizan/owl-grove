@@ -1,22 +1,21 @@
 # Art direction and sources
 
-**A bright morning in the forest.** Downy owls that are clearly owls (tall egg body, two face discs, ear tufts, hooked beak, folded wings, flecked chest) on calm, flat colour. The owls carry the depth and the life; everything around them stays plain.
+**One character, brought to life.** The owl the game always had (pointed ear tufts, a joined cream mask, orange eyes, three rows of chest marks) as a soft 3D figure with a big head, expressions and wings that gesture. Each of the 16 owls wears one small thing of its own. The owl carries the depth, the life and the humour; the board is clean and vivid, and everything else is quiet warm paper.
 
 | Token | Value | Use |
 |---|---|---|
-| mint mist | `#e4f3ea` | page behind the board and all lists |
-| morning sky | `#bfe6f2` | home, celebration, app icon |
-| hills | `#9ed8b4`, `#83c9a0` | home, map ground |
-| white, warm paper | `#ffffff`, `#fffdf7` | board frame, buttons, panels, dialogs |
-| sun | `#fff3c9` | the disc behind the hero owl |
-| apricot | `#ff9d4d`, edge `#d9691c` | the one main action on a screen |
-| pine ink | `#23463c`, soft `#587a6d` | text |
+| warm paper | `#f8f2e8` | page behind the board and all lists |
+| white | `#ffffff` | board frame, panels, round buttons |
+| honey orange | `#ff9c33` to `#f47d0f`, edge `#d96a10` | the one main action on a screen |
+| day blue | `#6fa4ff` to `#4f86f2` | the daily puzzle |
+| forest ink | `#2c3f35`, soft `#5b6a5e` | text |
 | ember | `#c4560f` | score and numbers |
-| moss, berry | `#57ad72`, `#e2525a` | done, mistake |
+| night green | `#2f7a4e` to `#0b2219` | only behind a celebration or a pack, with gold rays |
+| berry | `#ee4b4b` | counts on buttons, mistakes |
 
-Type: Rubik.
+Board colours are solid and saturated (`COLORS` in `index.html`), marks are white. Type: Rubik.
 
-Rules of thumb: during play nothing moves or appears over the board except the owls themselves; an owl is always smaller than its square; one apricot button per screen, one icon per meaning, and a number appears only where the player acts on it. Never: glare, blurred photos as background, frowning brows.
+Rules of thumb: during play nothing covers the board. The owl in use peeks from behind it, only where there is empty room, and moves only in answer to the player. The piece on the board is the owl's head, as large as the square allows. One orange button per screen, one icon per meaning. Drama belongs to winning, not to playing. Never: one pale colour over everything, grey marks, a stiff owl without an expression.
 
 ## Life
 
@@ -24,14 +23,15 @@ The owl pictures hold only the irises. The game draws the pupils (`EYES` in `ind
 
 ## Making the pictures
 
-Everything is modelled in code and rendered with Blender's Python module (`pip install bpy numpy pillow`, CPU is enough):
+Everything is modelled in code and rendered with Blender's Python module (`pip install bpy numpy pillow scikit-image`, CPU is enough):
 
 ```
-python art/owls.py  OUT/owls               # 16 owls × 3 poses: sitting, eyes closed, cheering
+python art/owls.py  OUT/owls               # 16 owls × 5 poses: standing, eyes closed, cheering, head, head with eyes closed
 python art/icons.py OUT/icons
-python art/world.py OUT/world              # map models
+python art/world.py OUT/world              # map models and the branch on the home screen
 python art/pack.py  OUT assets             # small WebP files the game loads; adds the owl's face to two icons
+python art/backdrop.py OUT assets          # the soft forest behind the home screen
 python art/appicon.py OUT icons            # app icons
 ```
 
-`python art/owls.py OUT/owls 1,10 0 300` renders chosen owls, poses and size. `python art/world.py OUT/world pine0,lm3` renders single pieces, and `SPP=16 SCALE=.4` gives quick drafts. A new file in `assets/` also has to be listed in `sw.js` (a test checks it).
+`python art/owls.py OUT/owls 1,10 0 300` renders chosen owls, poses and size. `python art/world.py OUT/world pine0,lm3` renders single pieces. A new file in `assets/` also has to be listed in `sw.js` (a test checks it).

@@ -198,9 +198,19 @@ def forest(names, out):
         if n in ('lm7', 'lm19'): o, t = 4.3, (0, 0, 1.2)  # the giants need more headroom
         camera((0, -12 * math.cos(ang), t[2] + 12 * math.sin(ang)), t, ortho=o); render(f'{out}/{n}.png')
 
-def moonlight(warm=1.0):
-    world('#24506b', .5); area((5, 9, 9), (0, 0, 1), 5, 2600, '#a9d4ff'); area((-6, -7, 7), (0, 0, 1), 4, 900 * warm, '#ffdcae')
+def perch(out):
+    """the branch on the home screen, seen from the front like the owls"""
+    reset(900, 330, 40); world('#eef3f6', .55); area((-3, -4.8, 5), (0, 0, 0), 2.6, 420, '#fff0d8'); area((3.4, 3, 3.6), (0, 0, 0), 2.2, 420, '#dcebff')
+    m = mat('#9a6238', mix='#6f4122', bump=1.0, scale=16, stretch=(.35, 2.2, 2.2), sheen=.2); w = mat('#e2b583', mix='#c98f58', bump=.3)
+    log = blob([tube([(-2.35, 0, .02), (-1.2, .02, .06), (0, 0, 0), (1.2, 0, .05), (2.0, 0, .12)], .235, m, [1, 1.04, 1, .92, .74]), tube([(1.35, 0, .08), (1.75, -.05, .30), (2.02, -.08, .62)], .10, m, [1.1, .9, .5]), tube([(-1.5, -.05, .05), (-1.72, -.15, .28), (-1.80, -.2, .42)], .085, m, [1.1, .9, .7]), ball((.75, -.16, .02), (.12, .12, .10), m)], m, .022, 5); lump(log, .035, 2.4, 3)
+    cyl((-2.36, -.02, .02), .205, .05, w, rot=(0, math.pi / 2, -.35), bevel=.02); ring((-2.395, -.035, .02), .10, .012, mat('#b87d47', bump=0), rot=(0, math.pi / 2, -.35))
+    def leaf(x, y, z, a, k, c, mx):
+        half = [(.24 * k * math.sin(math.pi * t ** .8) ** .85, .62 * k * t) for t in [i / 16 for i in range(17)]]; shape(half + [(-u, v) for u, v in half[-2:0:-1]], .015, mat(c, mix=mx, bump=.15, scale=30, sheen=.4), loc=(x, y, z), rot=(-.25, a, 0), bevel=.022)
+    G, H = ('#7ccb45', '#4fa32f'), ('#a6df5a', '#76bf3b')
+    for x, z, a, k, c in ((2.02, .60, .15, .9, G), (2.03, .56, 1.15, .85, H), (1.98, .52, -.75, .75, H), (1.78, .34, 1.7, .6, G), (-1.80, .42, -.55, .75, G), (-1.80, .40, .45, .6, H), (-1.70, .22, -1.5, .5, G)): leaf(x, -.14, z, a, k, *c)
+    camera((0, -9, .5), (0, 0, .22), ortho=5.0); render(f'{out}/perch.png')
 
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); names = sys.argv[2].split(',') if len(sys.argv) > 2 else [*props()]
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); names = sys.argv[2].split(',') if len(sys.argv) > 2 else [*props(), 'perch']
+    if 'perch' in names: names.remove('perch'); perch(out)
     forest(names, out)
