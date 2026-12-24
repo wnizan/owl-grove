@@ -34,7 +34,7 @@ def tint(im, lo, hi):
     a[..., :3] = np.array(ImageColor.getrgb(lo)) * (1 - q) + np.array(ImageColor.getrgb(hi)) * q; return Image.fromarray(a.round().astype('uint8'), 'RGBA')
 
 
-TINT = {'fe': ('#d9701f', '#ffc874'), 'star_off': ('#b9cfc3', '#d9e8df'), 'heart_off': ('#b9cfc3', '#d9e8df')}
+TINT = {'fe': ('#d9701f', '#ffc874'), 'star_off': ('#cdbfa9', '#e9dfcf'), 'heart_off': ('#cdbfa9', '#e9dfcf')}
 for f in sorted((src / 'owls').glob('*-[0-4].png')): save(Image.open(f).convert('RGBA').resize((384, 384), Image.LANCZOS), out / 'owls' / f'{f.stem}.webp')
 for f in sorted((src / 'icons').glob('*.png')):
     if f.stem not in ('sheet', 'hint', 'lock'): im = Image.open(f).convert('RGBA'); save(tint(im, *TINT[f.stem]) if f.stem in TINT else im, out / 'icons' / f'{f.stem}.webp')

@@ -125,8 +125,8 @@ h1{font:700 clamp(32px,9.4vw,44px)/1 var(--disp);margin:0;color:#fff;text-shadow
 #combo{color:var(--moon);font-weight:500;font-size:14px;line-height:1;white-space:nowrap}
 .gsc{display:flex;align-items:baseline;gap:8px}
 .rstrip{display:flex;justify-content:center;gap:clamp(8px,3vw,16px)}
-.rstrip div{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;line-height:1;white-space:nowrap}
-.rstrip svg{width:24px;height:24px;flex:none;border-radius:6px;background:var(--paper);padding:1px}
+.rstrip div{display:flex;align-items:center;gap:6px;color:var(--soft);font-size:13px;line-height:1;white-space:nowrap}
+.rstrip svg{width:32px;height:32px;flex:none}
 
 .board-wrap{grid-area:board;place-self:center;position:relative;z-index:0;width:min(100%,680px,max(280px,calc(100svh - 232px)))}
 .frame{background:var(--frame);border-radius:26px;padding:clamp(8px,1.8vw,14px);box-shadow:0 6px 0 var(--frame-d),0 18px 34px var(--shade);position:relative;overflow:hidden}
@@ -145,10 +145,10 @@ h1{font:700 clamp(32px,9.4vw,44px)/1 var(--disp);margin:0;color:#fff;text-shadow
 .c svg.x{left:25%;top:25%;width:50%;height:50%;opacity:.96;animation:xin .15s ease-out}
 .c svg.x.auto{left:30%;top:30%;width:40%;height:40%;opacity:.74;animation:xin .28s ease-out backwards;animation-delay:var(--d,0ms)}
 @keyframes xin{from{transform:scale(.2);opacity:0}}
-.c.dead>i{background-image:repeating-linear-gradient(45deg,#d9434e40 0 5px,transparent 5px 11px)}
+.c.dead>i{background-image:repeating-linear-gradient(45deg,#00000026 0 5px,transparent 5px 11px)}
 .c.bad::after{content:"";position:absolute;inset:3px;border-radius:8px;box-shadow:inset 0 0 0 3px var(--bad);background:#d9434e33;pointer-events:none;animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-.c.wrong>i{background:#d9434ed9!important}
+.c.wrong>i{background:var(--bad)!important;box-shadow:0 0 0 2px #fff}
 .c.wrong{animation:shake .35s}
 .c.flash::before{content:"";position:absolute;inset:-1px;border-radius:8px;box-shadow:0 0 0 4px #fff,0 0 22px 8px var(--acc);z-index:2;pointer-events:none;animation:fl 1.6s ease-out forwards}
 @keyframes fl{0%,65%{opacity:1}100%{opacity:0}}
@@ -180,7 +180,7 @@ h1{font:700 clamp(32px,9.4vw,44px)/1 var(--disp);margin:0;color:#fff;text-shadow
 .pal.yes svg{animation:hey .7s cubic-bezier(.3,0,.3,1)}
 .pal.no svg{animation:palno .6s ease-in-out}.pal.no .olid{animation:none;opacity:1}
 @keyframes palno{20%,60%{transform:rotate(-6deg)}40%,80%{transform:rotate(6deg)}}
-body.hintmode .pal{opacity:0}
+body.hintmode .pal,body.lock .pal{opacity:0}
 @media(max-aspect-ratio:53/100),(min-aspect-ratio:1/1) and (min-height:790px),(min-width:601px) and (max-aspect-ratio:78/100){.pal{display:block}.game{row-gap:14px}}
 .ctrl{grid-area:ctrl;justify-self:center;width:min(100%,420px);margin-top:12px;display:flex;gap:18px;justify-content:center}
 .rb{position:relative;flex:0 1 112px;border:0;background:none;cursor:pointer;display:grid;justify-items:center;gap:7px;padding:0;font-size:15px;font-weight:500;line-height:1.15;color:var(--ink);white-space:nowrap}
@@ -216,7 +216,8 @@ body.hintmode .rgart{opacity:.26}
 @keyframes hxin{from{transform:translate(-50%,-30px);opacity:0}}
 #hxc p{margin:0 0 14px;font-size:17px;line-height:1.5}
 #hxc p b{font-weight:700;padding:0 5px;border-radius:6px;color:#26180c}
-#hxc .row2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+#hxc .row2{display:grid;grid-template-columns:1.6fr 1fr;gap:10px}
+#hxc .btn{padding-inline:8px;white-space:nowrap}
 
 /* buttons used on cards and panels */
 .btn,.big,.ab.ready{background:var(--amber);color:var(--accink)}
@@ -239,7 +240,10 @@ body.hintmode .rgart{opacity:.26}
 .danger.arm{background:#a5262b;color:#fff}
 
 #toast{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--paper);color:var(--pink);padding:12px 20px;border-radius:18px;font-weight:500;box-shadow:0 10px 30px #5a3c1c2e;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:40;width:max-content;max-width:calc(100% - 32px);text-align:center}
-body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+body[data-v=game]:not(.lock) #toast{bottom:auto;top:max(8px,env(safe-area-inset-top,0px));transform:translate(-50%,-30px)}
+body[data-v=game]:not(.lock) #toast.on{transform:translate(-50%,0)}
+body.hintmode #toast{opacity:0!important}
+@media(min-aspect-ratio:1/1){body[data-v=game]:not(.lock) #toast{left:var(--hudx,50%);max-width:var(--hudw,340px);top:max(6px,env(safe-area-inset-top,0px))}#hxc{left:var(--hudx,50%);width:min(var(--hudw,340px),calc(100% - 24px))}}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* paper cards: settings, questions, tutorial */
@@ -248,6 +252,9 @@ body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-botto
 @keyframes fade{from{opacity:0}}
 .card{background:var(--paper);color:var(--pink);border-radius:28px;padding:22px 20px 20px;width:min(100%,400px);box-shadow:inset 0 2px 0 #fff,0 24px 60px #1c3a3259;animation:rise .35s cubic-bezier(.3,1.4,.5,1)}
 @keyframes rise{from{transform:translateY(30px) scale(.96);opacity:0}}
+.cowl{position:absolute;z-index:-2;left:50%;bottom:calc(100% - 30px);width:112px;height:112px;margin-left:-56px;overflow:visible;pointer-events:none}
+.card:has(.cowl){position:relative;box-shadow:none}.card:has(.cowl)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--paper);box-shadow:0 24px 60px #1c3a3259}.card:has(.cowl){background:none;isolation:isolate}
+@media(max-height:560px){.cowl{display:none}}
 .card h2{font:700 28px/1.15 var(--disp);margin:0 0 12px;text-align:center}
 .card .btn{margin-top:14px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 2px;border-bottom:1px solid var(--line);min-height:58px;cursor:pointer;font-weight:500}
@@ -286,9 +293,9 @@ body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-botto
 .win{background:radial-gradient(circle at 50% 34%,#2f7a4ef2,#143a2bf5 46%,#0b2219fa);padding:max(14px,env(safe-area-inset-top,0px)) 16px max(14px,env(safe-area-inset-bottom,0px))}
 .wbox{position:relative;width:min(100%,400px);text-align:center;color:#fff}
 /* big sticker letters: white, a thick honey outline, a dark lip */
-.holo-t,#disc .dk{position:relative;z-index:1;display:inline-block;font:700 clamp(50px,15vw,68px)/1.05 var(--disp);margin:0;color:#fff;animation:tin .6s cubic-bezier(.3,1.7,.5,1) .25s backwards}
-.holo-t::before,#disc .dk::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;-webkit-text-stroke:14px #ff9a24;filter:drop-shadow(0 5px 0 #b8500a) drop-shadow(0 8px 10px #0006)}
-#disc .dk{font-size:clamp(32px,9.6vw,42px)}#disc .dk::before{-webkit-text-stroke-width:10px}
+.holo-t,.win .dk{position:relative;z-index:1;display:inline-block;font:700 clamp(50px,15vw,68px)/1.05 var(--disp);margin:0;color:#fff;animation:tin .6s cubic-bezier(.3,1.7,.5,1) .25s backwards}
+.holo-t::before,.win .dk::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;-webkit-text-stroke:14px #ff9a24;filter:drop-shadow(0 5px 0 #b8500a) drop-shadow(0 8px 10px #0006)}
+.win .dk{font-size:clamp(32px,9.6vw,42px)}.win .dk::before{-webkit-text-stroke-width:10px}
 @keyframes tin{from{transform:scale(.3) rotate(-8deg);opacity:0}}
 #wl{font-size:17px;margin:2px 0 0;color:#bfe3cb}
 #wl b{color:#fff;font-weight:500}
@@ -334,7 +341,7 @@ body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-botto
 .pbar{flex:1;height:10px;border-radius:10px;background:var(--track);overflow:hidden;display:block}
 .pbar i{display:block;height:100%;border-radius:10px;background:var(--acc);transition:width .9s ease-out}
 @media(min-aspect-ratio:1/1) and (max-height:560px){.wbox{width:min(100%,720px);display:grid;grid-template-columns:42% 1fr;column-gap:20px;align-items:center}.wbox>*{grid-column:2}.wbox>.stage{grid-column:1;grid-row:1/20;width:min(100%,62svh)}.wbox .stars{margin:0}.wbox .stars svg{width:44px;height:44px}.wbox .stars svg:nth-child(2){width:54px;height:54px}.wbox .big{margin-top:10px;min-height:52px}}
-@media(min-aspect-ratio:1/1) and (max-height:480px){#disc .zbox{width:min(100%,640px);display:grid;grid-template-columns:auto 1fr;column-gap:30px;align-items:center}#disc .dk{grid-column:2;font-size:28px}#disc .dstage{grid-area:1/1/3/2;min-height:0;width:44vw;height:86svh;max-width:320px}#disc .zbox .hcard{width:min(240px,56svh)}#disc .pack{width:60svh}#dafter{grid-column:2}#disc .big,#disc .sbtn{min-height:50px;margin-top:12px}}
+@media(min-aspect-ratio:1/1) and (max-height:480px){#disc .zbox{width:min(100%,640px);display:grid;grid-template-columns:auto 1fr;column-gap:30px;align-items:center}.win .dk{grid-column:2;font-size:28px}#disc .dstage{grid-area:1/1/3/2;min-height:0;width:44vw;height:86svh;max-width:320px}#disc .zbox .hcard{width:min(240px,56svh)}#disc .pack{width:60svh}#dafter{grid-column:2}#disc .big,#disc .sbtn{min-height:50px;margin-top:12px}}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:31}
 #flash{position:fixed;inset:0;background:#fff3d2;opacity:0;pointer-events:none;z-index:32}
 #flash.on{animation:flash .7s ease-out}
@@ -344,7 +351,7 @@ body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-botto
 .hcard{position:relative;display:block;width:100%;aspect-ratio:5/7;border:0;padding:0;border-radius:20px;background:var(--tb);box-shadow:inset 0 2px 0 #ffffff80,inset 0 -3px 0 #00000033,0 4px 0 #5a3c1c2e,0 14px 24px #5a3c1c2e;cursor:pointer;color:var(--pink);transition:transform .2s ease-out}
 .hcard.tilt{transition:none}
 .hin{position:absolute;inset:7px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#fffaf0 0,var(--ti) 74%);box-shadow:inset 0 2px 6px #00000033;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 4px 9%;text-align:center;overflow:hidden}
-.hin svg{position:absolute;top:3%;left:2%;width:96%;height:74%}
+.hin svg{position:absolute;top:2%;left:0;width:100%;height:82%}
 .hin b{position:relative;font:700 clamp(16px,4.6vw,20px)/1.1 var(--disp)}
 .hcard .cnt{position:absolute;top:12px;inset-inline-end:12px;z-index:2;background:var(--pink);color:#fff;border-radius:9px;font-size:13px;font-weight:700;padding:1px 7px;font-style:normal}
 .hcard .sel{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);z-index:2;background:var(--amber);color:var(--accink);border-radius:999px;font-size:13px;font-weight:700;padding:3px 12px;font-style:normal;white-space:nowrap;box-shadow:0 3px 8px #0005}
@@ -358,9 +365,8 @@ body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-botto
 @keyframes holo{0%,55%{background-position:100% 100%}100%{background-position:0% 0%}}
 .hcard.lock{--tb:var(--faint);box-shadow:none;cursor:default}
 .hcard.lock .hin{inset:0;border-radius:inherit;background:var(--faint);box-shadow:none}
-.hcard.lock svg{opacity:.55}
 .hcard.lock .holo{display:none}
-.sil{filter:brightness(0) invert(.42) sepia(.5) hue-rotate(130deg) saturate(.9)}
+.sil{filter:brightness(0);opacity:.13}
 .zbox{width:min(100%,360px);text-align:center;color:#fff;position:relative}
 .zbox .hcard{width:min(66vw,270px,36svh);margin:0 auto}
 .zbox p{margin:18px 0 0;color:#cfe6d6}
@@ -388,10 +394,12 @@ body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-botto
 .vh>b{font-variant-numeric:tabular-nums;color:var(--moon);display:flex;align-items:center;gap:5px}
 .vh>b svg{width:24px;height:24px}
 .vs{flex:1;overflow-y:auto;overscroll-behavior:contain}
-.grid{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(27vw,150px),1fr));gap:18px 12px;padding-block:18px max(34px,env(safe-area-inset-bottom,0px))}
+.grid{max-width:900px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;gap:18px 12px;padding-block:18px max(34px,env(safe-area-inset-bottom,0px))}
 .grid .hin b{font-size:clamp(13px,3.7vw,19px)}
 .grid .hin{inset:5px}
-.tierh{grid-column:1/-1;margin:8px 0 -6px;font:700 20px/1.2 var(--disp);color:var(--moon);display:flex;align-items:baseline;gap:8px}
+.grid .hcard{width:calc((100% - 24px)/3);max-width:170px}
+.grid .hcard.t-l{width:min(52%,230px);max-width:none}
+.tierh{flex:0 0 100%;justify-content:center;margin:8px 0 -6px;font:700 20px/1.2 var(--disp);color:var(--moon);display:flex;align-items:baseline;gap:8px}
 .tierh small{color:var(--mute);font:500 15px Rubik,sans-serif}
 
 #proad{position:relative}
@@ -442,9 +450,11 @@ body[data-v=game]:not(.lock) #toast{bottom:calc(94px + env(safe-area-inset-botto
 .sitem .ico{width:50px;height:50px;flex:none}
 .sitem span{flex:1;line-height:1.3;font-weight:500}
 .sitem small{display:block;color:var(--mute);font-size:14px;font-weight:400}
-.lgbox{width:min(100%,440px);text-align:center;color:var(--ink)}
+.lgbox{width:min(100%,440px);text-align:center;color:#fff}
+.lgowl{display:block;width:min(44vw,190px,26svh);margin:0 auto 14px;overflow:visible;animation:up .7s cubic-bezier(.3,1.5,.5,1) .1s backwards}
 .lgbox .cal div{min-height:96px}
-.lgbox>p:not(.dk){margin:0;color:var(--mute)}
+.lgbox>p:not(.dk){margin:6px 0 0;color:#cfe6d6}
+@media(max-height:480px){.lgowl{position:absolute;left:3vw;bottom:8px;width:21vw;margin:0}}
 
 /* how to play, about */
 .rules{color:var(--ink);padding-block:18px 30px}
@@ -695,7 +705,8 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding-bottom:max(26p
 <!-- daily login gift -->
 <div class="ov win" id="login" hidden>
   <div class="lgbox" role="dialog" aria-modal="true" aria-labelledby="lgt">
-    <p class="dk" id="lgt">מתנת הכניסה היומית</p>
+    <svg class="lgowl" viewBox="0 0 100 100" aria-hidden="true"><use href="#owly"/></svg>
+    <p class="dk" id="lgt" data-t="המתנה היומית">המתנה היומית</p>
     <p id="lgs"></p>
     <div class="cal" id="lgcal"></div>
     <button class="big" id="lgget">לקבל</button>
@@ -705,6 +716,7 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding-bottom:max(26p
 <!-- random game picker -->
 <div class="ov" id="rndp" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="rpt">
+    <svg class="cowl" viewBox="0 0 100 100" aria-hidden="true"><use href="#owlh"/></svg>
     <h2 id="rpt">משחק אקראי</h2>
     <p class="lbl">גודל הלוח</p>
     <div class="seg" id="rp-n" role="group" aria-label="גודל הלוח"></div>
@@ -718,6 +730,7 @@ footer{text-align:center;color:var(--mute);font-size:14px;padding-bottom:max(26p
 <!-- small question sheet -->
 <div class="ov" id="ask" hidden>
   <div class="card ask" role="dialog" aria-modal="true" aria-labelledby="askt">
+    <svg class="cowl" viewBox="0 0 100 100" aria-hidden="true"><use id="askow" href="#owlh"/></svg>
     <h2 id="askt"></h2>
     <p id="askp"></p>
     <div class="row2"><button class="btn" id="asky"></button><button class="btn sec2" id="askn"></button></div>
@@ -1056,7 +1069,9 @@ const sfx={
   tear(){note(220,.15,.06,'triangle');note(1760,.3,.05,'sine',.05)},
   out(){[392,349.23,293.66].forEach((f,i)=>note(f,.45,.08,'triangle',i*.2))}
 };
-function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)}
+// in wide layouts, messages and hints sit over the side column, not over the board
+const hudAt=()=>{const q=document.querySelector('.game .top').getBoundingClientRect();if(q.width){const b=document.body.style;b.setProperty('--hudx',q.left+q.width/2+'px');b.setProperty('--hudw',q.width+'px')}};
+function toast(s){hudAt();const e=$('toast');e.textContent=s;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3000)}
 function setSkin(id){S.skin=+id;const o=owlById(S.skin);['owl','owlz','owly','owlh','owlhz'].forEach((q,p)=>$(q).innerHTML=owlSVG(o,false,p));new Image().src=owlImg(o.id,2)}
 
 /* particles on a canvas: confetti and sparkles */
@@ -1377,13 +1392,13 @@ function mistake(k){
 }
 function outOfHearts(){
   if(done||heartsLeft()>0)return;sfx.out();
-  ask({t:'נגמרו הלבבות',p:`אפשר להתחיל את השלב מחדש בחינם, או להמשיך מאיפה שהפסקת עם 3 לבבות נוספים ב-${ECON.heartsPrice} נוצות (יש לך ${S.fe}).`,
+  ask({sad:1,t:'נגמרו הלבבות',p:`אפשר להתחיל את השלב מחדש בחינם, או להמשיך מאיפה שהפסקת עם 3 לבבות נוספים ב-${ECON.heartsPrice} נוצות (יש לך ${S.fe}).`,
     y:`להמשיך · ${ECON.heartsPrice} נוצות`,yOk:S.fe>=ECON.heartsPrice,n:'להתחיל מחדש',
     onY:()=>{S.fe-=ECON.heartsPrice;extra+=3;heartsUI();walletUI();save();toast('קיבלת 3 לבבות')},
     onN:()=>{S.cur[mode()]=null;load()}});
 }
 let askCb=null;
-function ask(o){$('askt').textContent=o.t;$('askp').textContent=o.p;$('asky').textContent=o.y;$('asky').disabled=o.yOk===false;$('askn').textContent=o.n;
+function ask(o){$('askt').textContent=o.t;$('askow').setAttribute('href',o.sad?'#owlhz':'#owlh');$('askp').textContent=o.p;$('asky').textContent=o.y;$('asky').disabled=o.yOk===false;$('askn').textContent=o.n;
   askCb=o;openOv('ask');(o.yOk===false?$('askn'):$('asky')).focus()}
 $('asky').onclick=()=>{const o=askCb;closeOv('ask');o?.onY?.()};
 $('askn').onclick=()=>{const o=askCb;closeOv('ask');o?.onN?.()};
@@ -1392,7 +1407,7 @@ $('askn').onclick=()=>{const o=askCb;closeOv('ask');o?.onN?.()};
 const OVS=['win','disc','zoom','set','ask','login','rndp','news','tut'],VIEWS=['pathv','album','rewv','helpv','aboutv'];
 const unlock=()=>{if(OVS.every(x=>$(x).hidden)&&VIEWS.every(x=>$(x).hidden))document.body.classList.remove('lock')};
 const closeOv=id=>{$(id).hidden=true;unlock()};
-const openOv=id=>{$(id).hidden=false;document.body.classList.add('lock')};
+const openOv=id=>{$('toast').classList.remove('on');$(id).hidden=false;document.body.classList.add('lock')};
 function openView(id){$(id).hidden=false;document.body.classList.add('lock')}
 function closeView(id){$(id).hidden=true;unlock();if(document.body.dataset.v==='home')homeUI()}
 function closeAllViews(){OVS.concat(VIEWS).forEach(id=>$(id).hidden=true);unlock()}
@@ -1574,7 +1589,7 @@ function hintX(){
   cells.forEach((c,k)=>{const tg=d.cells.includes(k),fo=d.focus.includes(k);c.classList.toggle('tg',tg);c.classList.toggle('ow',tg&&d.kind==='owl');c.classList.toggle('fo',fo&&!tg);c.classList.toggle('dim',!tg&&!fo);
     if(tg){const dd=Math.max(Math.abs(Math.floor(k/n)-Math.floor(c0/n)),Math.abs(k%n-c0%n));c.style.setProperty('--d',`${dd*50}ms`)}});
   $('hxt').innerHTML=d.text;$('hxgo').textContent=d.btn||(d.cells.length>1?`לסמן × ב-${d.cells.length} משבצות`:'לסמן ×');
-  $('hxc').hidden=false;$('hxgo').focus();
+  hudAt();$('hxc').hidden=false;$('hxgo').focus();
 }
 function closeHint(){HX=null;document.body.classList.remove('hintmode');$('hxc').hidden=true;cells.forEach(c=>c.classList.remove('tg','ow','fo','dim'))}
 function applyHint(){
@@ -1940,14 +1955,14 @@ $('hero').onclick=()=>{const h=$('hero');h.classList.remove('hey');void h.offset
   mini('r1','aaaaaaaaaaaaaaaa','..x.xxox..x...x.');
   mini('r2','aabbaabbccddccdd','.o.....oo.....o.');
   mini('r3','abbbaabbcccdcddd','.....!....!.....');
-  // 3×3 pictograms: o owl, x mark, . empty; letters pick the cell colour
-  const pict=(id,cols,marks)=>{const s=32;let o='';[...marks].forEach((m,k)=>{const x=(k%3)*s,y=Math.floor(k/3)*s,c=COLORS[cols[k]==='b'?5:cols[k]==='c'?3:1];
-    o+=`<rect x="${x+1.5}" y="${y+1.5}" width="${s-3}" height="${s-3}" rx="5" fill="${c}"/>`;
-    if(m==='o')o+=`<use href="#owlh" x="${x+2}" y="${y+1}" width="${s-4}" height="${s-4}"/>`;
-    if(m==='x')o+=`<path d="M${x+10} ${y+10}L${x+s-10} ${y+s-10}M${x+s-10} ${y+10}L${x+10} ${y+s-10}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`});$(id).innerHTML=o};
-  pict('s1','aabaabccc','xo.xx....');
-  pict('s2','aaaaaaaaa','.x.xox.x.');
-  pict('s3','aaaaaaaaa','xxxxoxxxx');
+  // 3×3 pictograms: a colour per cell, and where the owls sit
+  const pict=(id,cols,owls)=>{const q=32,F={a:COLORS[1],b:COLORS[5],c:COLORS[3],'.':'#eadfcd',x:'#eadfcd'};let o='';[...cols].forEach((c,k)=>{const x=(k%3)*q,y=Math.floor(k/3)*q;
+    o+=`<rect x="${x+1.5}" y="${y+1.5}" width="${q-3}" height="${q-3}" rx="6" fill="${F[c]}"/>`;
+    if(owls.includes(k))o+=`<use href="#owlh" x="${x+1}" y="${y}" width="${q-2}" height="${q-2}"/>`;
+    if(c==='x')o+=`<use href="#mk" x="${x+8}" y="${y+8}" width="16" height="16" color="#b9a78a"/>`});$(id).innerHTML=o};
+  pict('s1','aabaabccc',[1,5,6]);
+  pict('s2','.a.aaa.a.',[4]);
+  pict('s3','xxxxaxxxx',[4]);
 }
 
 function start(d){
