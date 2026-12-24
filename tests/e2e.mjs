@@ -270,10 +270,10 @@ await scenario('owl pack: fits the phone, no sideways scroll, clear "use this ow
   if (!r.was) check(/בשימוש/.test(r.after) && r.skin === r.id, 'pressing it puts that owl on the board');
 });
 
-await scenario('owls on the board come alive: each blinks, hops or tilts within 10-30 seconds', async () => {
+await scenario('owls on the board come alive: each blinks, tilts or looks aside within 10-30 seconds', async () => {
   const r = await run(`$('h-car').click();await sleep(800);const {sol}=solveScreen();await dbl(sol[0]);await dbl(sol[1]);
     const seen=new Set(),lid=document.querySelector('#owlz image').getAttribute('href');
-    for(let i=0;i<34;i++){await sleep(1000);for(const k of sol.slice(0,2)){const c=cellsEl()[k];for(const a of ['i-blink','i-blink2','i-hop','i-tilt'])if(c.classList.contains(a))seen.add(k)}}
+    for(let i=0;i<34;i++){await sleep(1000);for(const k of sol.slice(0,2)){const c=cellsEl()[k];for(const a of ['i-blink','i-blink2','i-tilt'])if(c.classList.contains(a))seen.add(k);if(c.querySelector('svg.o').style.getPropertyValue('--gx'))seen.add(k)}}
     return{moved:seen.size,lid}`);
   check(r.moved === 2, 'both placed owls moved at least once in 34 seconds (' + r.moved + ')');
   check(/^assets\/owls\/\d+-1\.webp$/.test(r.lid), 'a blink shows the closed-eyes picture of the owl in use: ' + r.lid);

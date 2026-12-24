@@ -2,7 +2,6 @@
 import sys, os, math
 sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
-import owls
 
 P = dict(bump=.05, sheen=.15, rough=.38, coat=.35)      # enamelled clay
 G = dict(metal=.85, rough=.24, sheen=0, bump=.03)        # brass

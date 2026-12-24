@@ -1,4 +1,4 @@
-"""The forest: map props, chapter landmarks, bridges, the home diorama and the ground texture.
+"""The forest: map props, chapter landmarks, bridges.
 python art/world.py OUT [names]     (props are seen from the map's high three-quarter camera)"""
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(__file__))
@@ -75,7 +75,7 @@ def reeds(x, y, n=4):
     for i in range(n): X = x + i * .11; h = .55 + .13 * ((i * 7) % 3); tube([(X, y, 0), (X + .02, y, h)], .018, M('#7fa04a')); ball((X + .02, y, h), (.04, .04, .11), M('#8a5a33'), seg=12)
 def lily(x, y, r): ball((x, y, .11), (r, r * .85, .02), M('#6fbb52'), seg=24)
 def mini_owl(x, y, z, k, i=1):
-    before = set(bpy.data.objects); owls.owl(owls.OWLS[i - 1]); new = [o for o in bpy.data.objects if o not in before]
+    before = set(bpy.data.objects); owls.owlet(owls.OWLS[i - 1]); owls.pupils(); new = [o for o in bpy.data.objects if o not in before]
     e = bpy.data.objects.new('e', None); bpy.context.collection.objects.link(e)
     for o in new: o.parent = e
     e.location = (x, y, z); e.scale = (k,) * 3
@@ -100,7 +100,7 @@ def lm5(): water(1.2, .85); ball((.1, .75, 1.35), .42, glow('#ffe9b0', .45)); re
 def lm6():
     pine(-.7, .2, 1.05); pine(.5, .3, 1.3, 2); pine(0, -.3, .75, 4); m = mat('#eef5f3', trans=.6, rough=1, bump=0)
     for x, y, s in ((-.7, -.6, .3), (-.3, -.7, .36), (.2, -.65, .3), (.65, -.55, .34), (1, -.4, .24)): ball((x, y, .16), (s, s * .7, s * .55), m)
-def lm7(): tree(0, .2, 1.75, 8); mini_owl(.05, -.75, 1.45, .2)
+def lm7(): tree(0, .2, 1.75, 8); mini_owl(.45, -.75, .04, .34)
 def lm8():
     s = stone('#9aa7a3')
     for x, z, a in ((-.62, .55, .55), (.62, .5, .55), (0, .62, .5)): o = lump(ball((x, .45, z), 1, s), .2, 1.3, int(x * 9)); o.scale = (a, .45, .95)
@@ -161,7 +161,7 @@ def lm18():
 def lm19():
     tree(0, .3, 1.7, 3); n = bark('#a9763f')
     for i in range(5): ring((0, -.55, 1.42 + i * .05), .40 + .03 * i, .055, n)
-    ball((0, -.55, 1.42), (.4, .4, .1), n); ball((-.05, -.6, 1.68), (.18, .18, .24), mat('#ffc42e', metal=.8, rough=.2, sheen=0, bump=0)); mini_owl(.62, -.55, 1.5, .2, 16)
+    ball((0, -.55, 1.42), (.4, .4, .1), n); ball((-.05, -.6, 1.68), (.18, .18, .24), mat('#ffc42e', metal=.8, rough=.2, sheen=0, bump=0)); mini_owl(.45, -.75, .04, .34, 16)
 
 def bridge(st):
     if st:
@@ -201,58 +201,6 @@ def forest(names, out):
 def moonlight(warm=1.0):
     world('#24506b', .5); area((5, 9, 9), (0, 0, 1), 5, 2600, '#a9d4ff'); area((-6, -7, 7), (0, 0, 1), 4, 900 * warm, '#ffdcae')
 
-def home(out, w, h, name, night=True):
-    """The home diorama: a moonlit clearing. The hero owl is a separate layer that sits on the stump-side branch."""
-    global S; S = 0; r = random.Random(12); _q = float(os.environ.get('SCALE', 1)); w, h = int(w * _q), int(h * _q); reset(w, h, int(os.environ.get("SPP", 72)), False); wide = w > h
-    world('#1d4a5c', .55)
-    sky = bpy.data.materials.new('sky'); sky.use_nodes = True; nt = sky.node_tree; nt.nodes.clear()
-    o_ = nt.nodes.new('ShaderNodeOutputMaterial'); e = nt.nodes.new('ShaderNodeEmission'); g = nt.nodes.new('ShaderNodeTexCoord'); x = nt.nodes.new('ShaderNodeSeparateXYZ'); c = nt.nodes.new('ShaderNodeValToRGB')
-    nt.links.new(g.outputs['Generated'], x.inputs[0]); nt.links.new(x.outputs[1], c.inputs[0]); nt.links.new(c.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o_.inputs[0])
-    el = c.color_ramp.elements; el[0].position = .33; el[0].color = rgb('#6fb3a6'); el[1].position = .68; el[1].color = rgb('#0b2436'); n = el.new(.46); n.color = rgb('#1f5f6b')
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 26, 9), rotation=(math.pi / 2, 0, 0)); p = bpy.context.object; p.scale = (60, 26, 1); p.data.materials.append(sky)
-    mo = ball((0, 24, 3.5), 2.75, mat('#000000', bump=0, sheen=0), seg=96); mm = mo.data.materials[0]; nn = mm.node_tree
-    b = next(q for q in nn.nodes if q.type == 'BSDF_PRINCIPLED'); t1 = nn.nodes.new('ShaderNodeTexCoord'); t2 = nn.nodes.new('ShaderNodeTexNoise'); t2.inputs['Scale'].default_value = 1.7; t2.inputs['Detail'].default_value = 3
-    cr = nn.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .36; cr.color_ramp.elements[0].color = rgb('#ecd6a2'); cr.color_ramp.elements[1].position = .56; cr.color_ramp.elements[1].color = rgb('#fff1cb')
-    nn.links.new(t1.outputs['Object'], t2.inputs['Vector']); nn.links.new(t2.outputs[0], cr.inputs[0]); nn.links.new(cr.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1; b.inputs['Base Color'].default_value = (0, 0, 0, 1)
-    for l in [l for l in nn.links if l.to_socket == b.inputs['Base Color']]: nn.links.remove(l)
-    for k in range(26): ball((r.uniform(-14, 14) if wide else r.uniform(-4.4, 4.4), 25, r.uniform(5, 13)), r.uniform(.018, .045), glow('#e9f6ff', 1.6), seg=8)
-    # far, hazy tree lines
-    for y, z0, col, n, k in ((21, -.9, '#3a8480', 34, 1.5), (16, -.7, '#226660', 28, 1.45), (11.5, -.5, '#15504a', 22, 1.3)):
-        m = mat(col, emit=.35, bump=0, sheen=0)
-        for i in range(n):
-            X = -15 + 30 * i / (n - 1) + r.uniform(-.5, .5); q = k * r.uniform(.8, 1.15) * (.42 + min(1.6, abs(X) / (4.2 if not wide else 7.5)))
-            for zz, rr, hh in ((.7, .72, 1.0), (1.25, .56, .9), (1.75, .38, .85)): cyl((X, y + r.uniform(-.5, .5), z0 + zz * q), rr * q * .8, hh * q, m, r2=.01, bevel=0, seg=14)
-    gr = M('#3f8a56', mix='#28674a', scale=7); o = lump(ball((0, 5, -4.6), 1, gr, seg=64), .02, 3, 1); o.scale = (17, 13, 5)
-    # clearing, framed by near trees; the middle stays calm
-    side = 1.9 if not wide else 4.6
-    for sx in (-1, 1):
-        if wide: side = 2.7 if sx < 0 else 4.2  # the wide scene is off-centre: owl on the left, menu on the right
-        pine(sx * (side + .5), 6.5, 2.1, 1); tree(sx * (side + 1.5), 4.6, 1.9, 3 + sx); pine(sx * (side - .2), 8.8, 1.7, 4); bush(sx * (side + .1), 2.7, 1.25)
-        if wide: pine(sx * 7.6, 5.4, 2.3, 2); tree(sx * 9.4, 3.8, 2.2, 7)
-    side = 1.9 if not wide else 2.6
-    rock(-side + .35, 1.5, .9, 3); mush(side - .45, 1.3, 1.0); flowers(-side + 1.15, .9, .9); flowers(side - 1.3, .7, .7, ('#fff4e4', '#a184f0'))
-    for k in range(150 if not wide else 260):
-        X, Y = r.uniform(-side * 2, side * (2 if not wide else 3.4)), r.uniform(-1.5, 6); zz = -4.6 + 5 * max(0, 1 - (X / 17) ** 2 - ((Y - 5) / 13) ** 2) ** .5
-        for a in (-.3, 0, .3): cyl((X + a * .1, Y, zz + .08), .022, .22, M('#5aa862'), rot=(0, a, 0), r2=.003, bevel=0, seg=6)
-    # the log the owl sits on
-    b = bark('#8a5c38'); L_ = 1.2; cyl((0, 0, .36), .34, L_ * 2, b, rot=(0, math.pi / 2, 0), bevel=.05); 
-    for sx in (-1, 1):
-        cyl((sx * L_, 0, .36), .3, .05, mat('#dcae74', mix='#bd8a52', bump=.2), rot=(0, math.pi / 2, 0), bevel=.02)
-    lump(ball((-.72, -.05, .64), (.5, .3, .1), M('#76ad4d'), seg=24), .1); lump(ball((.88, -.02, .65), (.28, .28, .09), M('#76ad4d'), seg=24), .1)
-    for sx, y in ((-1.52, .35), (1.55, .15)): 
-        cyl((sx, y, .55), .035, 1.3, bark()); 
-    # a pair of brass lanterns light the clearing
-    for sx, y in ((-1.52, .35), (1.55, .15)):
-        gm = mat('#c98f35', metal=.8, rough=.35, sheen=0, bump=0); cyl((sx, y, 1.24), .17, .06, gm); cyl((sx, y, 1.60), .19, .1, gm, r2=.05); cyl((sx, y, 1.42), .115, .3, glow('#ffc765', 5)); 
-        for a in range(4): cyl((sx + .14 * math.cos(a * math.pi / 2 + .6), y + .14 * math.sin(a * math.pi / 2 + .6), 1.42), .014, .34, gm, bevel=0, seg=8)
-        d = bpy.data.lights.new('p', 'POINT'); d.energy = 70; d.color = rgb('#ffb45a')[:3]; d.shadow_soft_size = .15; q = bpy.data.objects.new('p', d); bpy.context.collection.objects.link(q); q.location = (sx * .97, y - .3, 1.42)
-    area((4, 9, 10), (0, 1, 0), 4, 2300, '#a9d4ff'); area((-4, -7, 6), (0, 0, .5), 3.5, 520, '#ffd9a8')
-    camera((0, -15, 1.5), (0, 0, 1.2), lens=73.6 * (h / w if wide else 1))
-    if wide: bpy.context.scene.camera.data.shift_x = .19
-    render(f'{out}/{name}.png')
-
 if __name__ == '__main__':
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); names = sys.argv[2].split(',') if len(sys.argv) > 2 else [*props(), 'home', 'home-wide']
-    if 'home' in names: home(out, 900, 1800, 'home')
-    if 'home-wide' in names: home(out, 1600, 1000, 'home-wide')
-    forest([n for n in names if not n.startswith('home')], out)
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); names = sys.argv[2].split(',') if len(sys.argv) > 2 else [*props()]
+    forest(names, out)

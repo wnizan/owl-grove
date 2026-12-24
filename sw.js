@@ -1,12 +1,11 @@
 // Offline support.
 // The page itself is fetched from the network first, so players always get the newest version when online;
 // the cached copy is used only when there is no connection. Other files (artwork, icons, fonts) are served from cache and refreshed in the background.
-const CACHE = 'owl-grove-2.0.0'; // always 'owl-grove-' + APP_VER from index.html
+const CACHE = 'owl-grove-2.1.0'; // always 'owl-grove-' + APP_VER from index.html
 // Everything the game draws with, so it works offline from the first visit (tests/version.test.mjs checks that nothing in assets/ is missing).
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const ART = [
-  ...['home', 'home-blur', 'home-wide', 'home-wide-blur'].map(n => `${n}.webp`),
-  ...['rubik-he', 'rubik-la', 'suez-he', 'suez-la'].map(n => `fonts/${n}.woff2`),
+  ...['rubik-he', 'rubik-la'].map(n => `fonts/${n}.woff2`),
   ...range(1, 16).flatMap(id => [0, 1, 2].map(pose => `owls/${id}-${pose}.webp`)),
   ...['album', 'cal', 'card', 'chest', 'dice', 'fe', 'find', 'freeze', 'gift', 'heart', 'heart_off', 'help', 'map', 'pack', 'star', 'star_off', 'trophy', 'xhint'].map(n => `icons/${n}.webp`),
   ...['pine', 'tree', 'birch', 'bush'].flatMap(n => range(0, 3).map(season => `map/${n}${season}.webp`)),
