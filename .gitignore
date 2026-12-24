@@ -1,2 +1,3 @@
 dist/
 android/dev.keystore
+__pycache__/
