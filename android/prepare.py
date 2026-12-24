@@ -27,6 +27,8 @@ def swap(old, new):
 swap("const KEY='owl-grove-v1'", "const KEY='owl-grove-dev-v1'")
 swap('<link rel="manifest" href="manifest.webmanifest">\n', "")
 swap("<title>", "<title>DEV · ")
+# No service worker: the files are already inside the app.
+swap("navigator.serviceWorker.register('sw.js').catch(()=>{});", "void 0;")
 swap(
     "</head>",
     """<style>#devtag{position:fixed;left:6px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:9999;
