@@ -3,7 +3,7 @@
 // so an installed app always picks up a new release and players see what changed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -20,6 +20,13 @@ test('sw.js cache name, package.json and CHANGELOG.md use the same version', () 
   assert.match(read('sw.js'), new RegExp(`const CACHE = 'owl-grove-${APP_VER.replace(/\./g, '\\.')}'`));
   assert.equal(JSON.parse(read('package.json')).version, APP_VER);
   assert.equal((read('CHANGELOG.md').match(/^## (\d+\.\d+\.\d+)/m) || [])[1], APP_VER, 'newest CHANGELOG.md entry');
+});
+
+test('sw.js caches every file in assets/, and the page asks for nothing from other sites', () => {
+  const core = new Function('self', `${read('sw.js')}; return CORE;`)({ addEventListener() {} });
+  const files = readdirSync(join(root, 'assets'), { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(root.length + 1).replaceAll('\\', '/'));
+  assert.deepEqual(core.filter(f => f.startsWith('assets/')).sort(), files.sort());
+  assert.doesNotMatch(html, /(?:src|href)=["']?https?:\/\/[^"']+\.(?:css|js|woff2?|png|webp|svg)|fonts\.(?:googleapis|gstatic)/);
 });
 
 test('the in-game version history starts with the current version and goes down', () => {

@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- a tiny static server for the game folder ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '') || 'index.html';
   if (path.includes('..')) { res.writeHead(403).end(); return; }
@@ -84,6 +84,7 @@ async function open(url = base, { clear = false } = {}) {
 /* ---------- the scenarios ---------- */
 const results = [];
 async function scenario(name, fn) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY='pack|first' re-runs a few scenarios
   const before = consoleErrors.length, t0 = Date.now();
   try { await fn(); if (consoleErrors.length > before) throw new Error('console errors: ' + consoleErrors.slice(before).join(' | ')); results.push([name, true]); console.log(`✔ ${name} (${Date.now() - t0}ms)`); }
   catch (e) { results.push([name, false, e.message]); console.log(`✖ ${name}\n    ${e.message}`); }
@@ -97,7 +98,7 @@ await scenario('first start: home screen, daily gift, nothing overflows the phon
   check(r.login, 'daily gift is offered');
   check(/שלב 1$/.test(r.level), 'career starts at level 1, got ' + r.level);
   check(r.wide, 'home screen fits the width');
-  const g = await run(`$('lgget').click();await sleep(700);return{fe:+$('fe').textContent,h:+$('hn').textContent,login:!$('login').hidden}`);
+  const g = await run(`$('lgget').click();await sleep(700);return{fe:+$('fe').textContent,login:!$('login').hidden}`);
   check(!g.login && g.fe > r.fe, 'gift adds feathers and closes');
 });
 
@@ -265,17 +266,17 @@ await scenario('owl pack: fits the phone, no sideways scroll, clear "use this ow
   check(r.packOpen, 'a pack opens from the shop');
   check(r.ox === 'hidden', 'the pack screen never scrolls sideways');
   check(r.fits, 'the card fits the screen width');
-  check(/השתמש|בשימוש/.test(r.label), 'clear button: ' + r.label);
+  check(/לשחק איתו|בשימוש/.test(r.label), 'clear button: ' + r.label);
   if (!r.was) check(/בשימוש/.test(r.after) && r.skin === r.id, 'pressing it puts that owl on the board');
 });
 
 await scenario('owls on the board come alive: each blinks, hops or tilts within 10-30 seconds', async () => {
   const r = await run(`$('h-car').click();await sleep(800);const {sol}=solveScreen();await dbl(sol[0]);await dbl(sol[1]);
-    const seen=new Set(),lid=getComputedStyle(document.querySelector('.olid')).fill;
+    const seen=new Set(),lid=document.querySelector('#owlz image').getAttribute('href');
     for(let i=0;i<34;i++){await sleep(1000);for(const k of sol.slice(0,2)){const c=cellsEl()[k];for(const a of ['i-blink','i-blink2','i-hop','i-tilt'])if(c.classList.contains(a))seen.add(k)}}
     return{moved:seen.size,lid}`);
   check(r.moved === 2, 'both placed owls moved at least once in 34 seconds (' + r.moved + ')');
-  check(r.lid && r.lid !== 'none', 'eyelids are drawn in the owl face colour');
+  check(/^assets\/owls\/\d+-1\.webp$/.test(r.lid), 'a blink shows the closed-eyes picture of the owl in use: ' + r.lid);
 });
 
 /* ---------- report ---------- */
