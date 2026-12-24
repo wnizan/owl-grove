@@ -53,9 +53,10 @@ public class MainActivity extends Activity {
             }
         }
 
+        // The String form is the one the compile SDK has; newer Android versions still call it.
         @Override
-        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            Uri url = request.getUrl();
+        public boolean shouldOverrideUrlLoading(WebView view, String link) {
+            Uri url = Uri.parse(link);
             if (HOST.equals(url.getHost())) return false;
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, url));
