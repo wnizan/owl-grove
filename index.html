@@ -1694,11 +1694,12 @@ function mapScenery(lo,hi,pos,W){
       over+=`<g transform="translate(${bx} ${y}) rotate(${(Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI+90)*.7})">${img('bridge'+(ci%2),0,0,150,.565)}</g>`;
     }
   }
-  // per level: groups of trees, a field now and then, boulders, flowers and mushrooms
+  // a field now and then, placed first so nothing grows in front of it
+  for(let L=Math.ceil(lo/4)*4;L<=hi;L+=4){const r=mulberry(L*431+9),a=pos(L),ci=Math.floor((L-1)/10);const w=(104+r()*24)*s,x=W/2+(r()<.5?-1:1)*Math.min(W*.36,360),y=a.y+r()*30-6;if(free(x,y,w*.36)){add('f-'+kinds[(L+ci)%4],x,y,w,.68);put.push({x,y:y+12,r:w*.8})}}
+  // per level: groups of trees, boulders, flowers and mushrooms
   for(let L=lo;L<=hi;L++){
     const r=mulberry(L*977+3),a=pos(L),ci=Math.floor((L-1)/10),sea=Math.floor(ci/CHAPTERS.length)%SEASONS.length;
     const kind=[0,0,1,0,3,2,0,1,2,0,3,1,0,1,2,0,3,1,2,1][ci%20],TR4=['pine','tree','birch','bush'];
-    if(L%4===0){const w=(104+r()*24)*s,x=W/2+(r()<.5?-1:1)*Math.min(W*.36,360),y=a.y+r()*30-6;if(free(x,y,w*.36)){add('f-'+kinds[(L+ci)%4],x,y,w,.68);put.push({x,y:y-8,r:w*.62})}}
     for(let j=0;j<dense;j++){const t=TR4[r()<.72?kind:Math.floor(r()*4)],x=r()*W,y=a.y+r()*104-52,w=(t==='bush'?48:86)*(.8+r()*.4)*s,q=w*.22;if(!free(x,y,q))continue;add(t+sea,x,y,w,t==='bush'?.68:.84);put.push({x,y,r:q})}
     if(r()<.4){const x=r()*W,y=a.y+r()*90-45;if(free(x,y,12)){add(sea===2?'rock2':'rock0',x,y,(34+r()*22)*s,.7);put.push({x,y,r:14})}}
     if(r()<.6){const x=r()*W,y=a.y+r()*90-45;if(free(x,y,10))add(sea===2?'rock2':r()<.5?'flowers':'mush',x,y,38*s,.66)}
