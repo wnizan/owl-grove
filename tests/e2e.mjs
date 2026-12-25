@@ -211,6 +211,27 @@ await scenario('review fixes: an owl scores once, a new day keeps the unfinished
   check(c.lvl === b + 1 && c.btn.includes(String(b + 1)), `after a reload the next level is offered (${b} → ${c.lvl}, ${c.btn})`);
 });
 
+await scenario('rating: a restart after losing all hearts costs a star; a random board pays only once', async () => {
+  const solve = `const {sol}=solveScreen();for(const k of sol){if(v(k)==='o')continue;await dbl(k)}await sleep(3800)`;
+  // 1) three wrong owls, start over, then a clean solve: two stars, and no clean-solve bonus
+  await run(`const s=store();s.car={lvl:4,max:4};s.cur={};s.best={};localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  await open(base);
+  const a = await run(`await closeGifts();$('h-car').click();await sleep(900);const w=solveScreen(),free=()=>[...Array(w.n*w.n).keys()].find(k=>!w.sol.includes(k)&&!['o','a','x'].includes(v(k)));
+    for(let i=0;i<3;i++){await dbl(free());await sleep(900)}await sleep(500);const asked=!$('ask').hidden;$('askn').click();await sleep(700);
+    ${solve};return{asked,stars:document.querySelectorAll('#stars svg.on').length,bd:$('wbd').textContent}`);
+  check(a.asked, 'running out of hearts offers a restart');
+  check(a.stars === 2, 'a clean solve after a restart gives 2 stars, got ' + a.stars);
+  check(!/בלי טעויות/.test(a.bd) && /זמן היעד/.test(a.bd), 'no clean-solve bonus, target time shown: ' + a.bd);
+  // 2) replaying: 3 stars are possible, but nothing is paid twice
+  const b = await run(`const s0=store();$('again').click();await sleep(900);${solve};const s1=store();return{stars:document.querySelectorAll('#stars svg.on').length,same:s0.score===s1.score&&s0.fe===s1.fe&&(s0.pp|0)===(s1.pp|0)}`);
+  check(b.stars === 3, 'a clean, quick replay gives 3 stars, got ' + b.stars);
+  check(b.same, 'a replay pays nothing');
+  // 3) a random board pays the first time only
+  const c = await run(`$('whome').click();await sleep(600);$('h-rnd').click();await sleep(300);document.querySelector('#rp-n [data-n="5"]').click();document.querySelector('#rp-d [data-d="0"]').click();$('rp-go').click();await sleep(1000);
+    const p=store();${solve};const s0=store();$('again').click();await sleep(900);{${solve}}const s1=store();$('whome').click();await sleep(500);return{paid:s0.score>p.score,same:s0.score===s1.score&&s0.fe===s1.fe}`);
+  check(c.paid && c.same, 'random board: paid once (' + JSON.stringify(c) + ')');
+});
+
 await scenario('daily puzzle: solve it, streak counts, then it leaves the home screen until tomorrow', async () => {
   const r = await run(`$('g-home').click();await sleep(600);$('h-day').click();await sleep(1200);
     const view=document.body.dataset.v,cells=cellsEl().length;const {sol}=solveScreen();for(const k of sol)await dbl(k);await sleep(3800);
