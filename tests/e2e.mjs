@@ -232,6 +232,33 @@ await scenario('rating: a restart after losing all hearts costs a star; a random
   check(c.paid && c.same, 'random board: paid once (' + JSON.stringify(c) + ')');
 });
 
+await scenario('results: no way around a mistake, no skipped pack, no leftovers', async () => {
+  const wrong = `const free=()=>{const w=solveScreen();return[...Array(w.n*w.n).keys()].find(k=>!w.sol.includes(k)&&!['o','a','x'].includes(v(k)))}`;
+  const solve = `for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(1500)`;
+  const seed = (o) => run(`const s=store();Object.assign(s,{cur:{},best:{},stars:{},re:{},pp:0,mode:'car'},${JSON.stringify(o)});localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  const node = L => `$('h-path').click();await sleep(500);document.querySelector('.node[data-l="${L}"]').click();await sleep(700)`;
+  // 1) the level being played, chosen again on the map, goes on with its mistakes
+  await seed({ car: { lvl: 4, max: 4 }, best: { 'c-1': 50 } }); await open(base);
+  const a = await run(`await closeGifts();${wrong};$('h-car').click();await sleep(700);await dbl(free());await sleep(700);const h1=hearts();$('g-home').click();await sleep(400);${node(4)};return{h1,h2:hearts()}`);
+  check(a.h1 === 2 && a.h2 === 2, `the map does not give the hearts back (${a.h1} → ${a.h2})`);
+  // 2) leaving it for another level and winning there does not clear the mistake either
+  const b = await run(`$('g-home').click();await sleep(400);${node(1)};${solve};$('whome').click();await sleep(500);${node(4)};const h=hearts();${solve};return{h,st:store().stars['c-4']}`);
+  check(b.h === 3 && b.st === 2, `a second try after a mistake gives 2 stars, got ${b.st}`);
+  // 3) out of hearts, and home before the question appears: it waits for the board
+  await seed({ car: { lvl: 4, max: 4 } }); await open(base);
+  const c = await run(`await closeGifts();${wrong};$('h-car').click();await sleep(700);for(let i=0;i<2;i++){await dbl(free());await sleep(500)}await dbl(free());$('g-home').click();await sleep(1000);
+    const home=$('ask').hidden;$('h-car').click();await sleep(900);const game=!$('ask').hidden;$('askn').click();await sleep(400);return{home,game}`);
+  check(c.home && c.game, 'the out-of-hearts question shows only over the board: ' + JSON.stringify(c));
+  // 4) a full pack opens also when the player goes home instead
+  await seed({ car: { lvl: 4, max: 4 }, pp: 19 }); await open(base);
+  const d = await run(`await closeGifts();$('h-car').click();await sleep(700);${solve};const ready=/חבילת/.test($('go').textContent);$('whome').click();await sleep(1000);const open=!$('disc').hidden;$('pack').click();await sleep(1300);$('dgo').click();await sleep(300);return{ready,open,view:document.body.dataset.v,left:!$('disc').hidden}`);
+  check(d.ready && d.open && d.view === 'home' && !d.left, 'the pack opens on the home screen: ' + JSON.stringify(d));
+  // 5) resetting while level 1 is open leaves nothing of the old board
+  await seed({ car: { lvl: 1, max: 1 }, solved: 1 }); await open(base);
+  const e = await run(`await closeGifts();${wrong};$('h-car').click();await sleep(700);await dbl(free());await sleep(700);$('g-set').click();await sleep(200);$('reset').click();$('reset').click();await sleep(500);return{cur:store().cur.car||null,max:store().car.max}`);
+  check(!e.cur && e.max === 1, 'reset clears the open board: ' + JSON.stringify(e));
+});
+
 await scenario('daily puzzle: solve it, streak counts, then it leaves the home screen until tomorrow', async () => {
   const r = await run(`$('g-home').click();await sleep(600);$('h-day').click();await sleep(1200);
     const view=document.body.dataset.v,cells=cellsEl().length;const {sol}=solveScreen();for(const k of sol)await dbl(k);await sleep(3800);

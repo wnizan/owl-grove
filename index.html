@@ -1103,6 +1103,8 @@ function spec(){
 }
 const key=()=>mode()==='day'?`d-${dkey(TD)}`:mode()==='rnd'?`r-${S.rnd.n}-${S.rnd.d}-${S.rnd.seed}`:`c-${S.car.lvl}`;
 function save(){if(P&&LK)S.cur[LM]={k:LK,f:FP,m:M.join(''),t,h:hints,e:miss,x:extra,sc:lsc,pn:pen,cb:combo,mc,xu,done,sk:[...scored]};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// boards given up after a mistake or a hint (or restarted when the hearts ran out): the next try at the same board counts one slip. Cleared by solving it.
+const markRetry=k=>{(S.re||={})[k]=1};
 const heartsLeft=()=>Math.max(0,ECON.hearts+extra-miss);
 
 /* sound: soft bell / marimba notes; correct owls climb a pentatonic scale */
@@ -1224,7 +1226,7 @@ function play(m,o={}){
   S.mode=m;document.body.dataset.v='game';navSync();
   load(o);scrollTo(0,0);
 }
-function goHome(){if(HX)closeHint();save();if(done)skipDone();showHome()}
+function goHome(){if(HX)closeHint();save();if(done)skipDone();showHome();packLater()}
 
 function homeUI(){
   TD=today();
@@ -1263,7 +1265,7 @@ function load(o={}){
   RC=regionColors(n,P.reg,sp.seed*31+n);
   const c=S.cur[mode()];
   // a save is used only if it belongs to exactly this board
-  if(c&&c.k===key()&&c.f===FP&&c.m&&c.m.length===n*n){M=[...c.m].map(Number);t=c.t|0;hints=c.h|0;miss=c.e|0;extra=c.x|0;lsc=c.sc|0;pen=c.pn|0;combo=c.cb|0;mc=c.mc|0;xu=c.xu|0;done=!!c.done;scored=new Set(c.sk||M.flatMap((v,i)=>v===2?[i]:[]))}
+  if(c&&c.k===key()&&c.f===FP&&c.m&&c.m.length===n*n){M=[...c.m].map((v,i)=>v==='2'&&!P.sol.includes(i)?1:+v);t=c.t|0;hints=c.h|0;miss=c.e|0;extra=c.x|0;lsc=c.sc|0;pen=c.pn|0;combo=c.cb|0;mc=c.mc|0;xu=c.xu|0;done=!!c.done;scored=new Set(c.sk||M.flatMap((v,i)=>v===2?[i]:[]))}
   else{M=Array(n*n).fill(0);t=0;hints=0;xu=0;miss=0;extra=0;lsc=0;pen=0;combo=0;mc=0;done=false;scored=new Set()}
   LK=key();LM=mode();
   hist=[];units=[];idleAt={};
@@ -1380,8 +1382,8 @@ function owlPoints(k){
 
 function win(){
   done=true;
-  const m=mode(),day=m==='day',rnd=m==='rnd',k=key(),n=P.n,again=S.re?.[m]===k,perfect=!hints&&!xu&&!miss&&!again,par=starTime(n,P.score);
-  const st=starsFor(hints+xu+miss+(again?1:0),t,par);if(S.re)delete S.re[m];
+  const m=mode(),day=m==='day',rnd=m==='rnd',k=key(),n=P.n,again=!!S.re?.[k],perfect=!hints&&!xu&&!miss&&!again,par=starTime(n,P.score);
+  const st=starsFor(hints+xu+miss+(again?1:0),t,par);if(S.re)delete S.re[k];
   // level bonuses on top of the owl points
   // level score = points for each owl placed during play + bonuses at the end (shown as a breakdown in the celebration)
   const {fin,clean,spd}=bonuses(n,P.score,t,par),
@@ -1469,18 +1471,18 @@ function countUp(el,to,ms,ticks){if(!el)return;const t0=performance.now();let la
 /* mistakes: a wrong owl costs a heart and turns into × after a moment */
 function mistake(k){
   miss++;combo=0;comboUI();heartsUI(true);sfx.bad();palDo('no');
-  const c=cells[k];c.classList.add('wrong');
-  setTimeout(()=>{c.classList.remove('wrong');if(M[k]===2&&!done){M[k]=1;paint(true);save()}},650);
+  const c=cells[k],b=LK;c.classList.add('wrong');
+  setTimeout(()=>{c.classList.remove('wrong');if(LK===b&&M[k]===2&&!done){M[k]=1;paint(true);save()}},650);
   save();
   if(heartsLeft()<=0)setTimeout(outOfHearts,700);
   else toast(heartsLeft()===1?`זהירות, נשאר לב אחד · ${miss>=3?'בונוס הסיום ירד בחצי':miss===2?'בונוס המהירות בוטל':'בונוס בלי-טעויות בוטל'}`:`טעות: ${['','בונוס בלי-טעויות בוטל','גם בונוס המהירות בוטל'][Math.min(miss,2)]||'בונוס הסיום ירד בחצי'} · נשארו ${heartsLeft()} לבבות`);
 }
 function outOfHearts(){
-  if(done||heartsLeft()>0)return;sfx.out();
+  if(done||heartsLeft()>0||document.body.dataset.v!=='game')return;sfx.out();
   ask({sad:1,t:'נגמרו הלבבות',p:`אפשר להתחיל את השלב מחדש בחינם, או להמשיך מאיפה שהפסקת עם 3 לבבות נוספים ב-${ECON.heartsPrice} נוצות (יש לך ${S.fe}).`,
     y:`להמשיך · ${ECON.heartsPrice} נוצות`,yOk:S.fe>=ECON.heartsPrice,n:'להתחיל מחדש',
     onY:()=>{S.fe-=ECON.heartsPrice;extra+=3;heartsUI();walletUI();save();toast('קיבלת 3 לבבות')},
-    onN:()=>{(S.re||={})[mode()]=key();S.cur[mode()]=null;load()}});
+    onN:()=>{markRetry(key());S.cur[mode()]=null;load()}});
 }
 document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button:not(.c),summary'))sfx.tap()},true);
 let askCb=null;
@@ -1527,8 +1529,8 @@ function next(){closeOv('win');closeOv('disc');const m=mode();
   if(m==='rnd'){S.rnd.seed=Math.floor(Math.random()*1e9);S.cur.rnd=null;load();return}
   S.car.lvl++;S.cur.car=null;load({intro:true})}
 $('go').onclick=()=>{if(pending){const p=pending;pending=null;closeOv('win');openPack(p,'win');return}next()};
-$('again').onclick=()=>{closeOv('win');S.cur[mode()]=null;load()};
-$('wpath').onclick=()=>{closeOv('win');if(mode()==='car'){S.car.lvl++;S.cur.car=null}openPath()};
+$('again').onclick=()=>{closeOv('win');S.cur[mode()]=null;load();packLater()};
+$('wpath').onclick=()=>{closeOv('win');if(mode()==='car'){S.car.lvl++;S.cur.car=null}openPath();packLater()};
 $('whome').onclick=()=>{closeOv('win');if(mode()==='car'){S.car.lvl++;S.cur.car=null}else if(mode()==='rnd'){S.rnd.seed=Math.floor(Math.random()*1e9);S.cur.rnd=null}save();goHome()};
 
 /* owl pack: shakes, tears open with a flash, the card flips out */
@@ -1566,6 +1568,8 @@ const useBtn=(b,id)=>{const on=S.skin===+id;b.dataset.id=id;b.disabled=on;b.text
 $('duse').onclick=e=>{const b=e.currentTarget;setSkin(b.dataset.id);save();paintAll();useBtn(b,b.dataset.id);sfx.coin();toast('מעכשיו הינשוף הזה יושב על הלוח')};
 $('dalb').onclick=()=>{const w=discCtx==='win';closeOv('disc');if(w&&mode()==='car'){S.car.lvl++;S.cur.car=null;save()}openAlbum()};
 function showCard(c){openPack(c,'other')}
+// leaving the celebration without opening a ready pack: it opens on the next screen instead
+function packLater(){if(!pending)return;const p=pending;pending=null;setTimeout(()=>showCard(p),400)}
 const paintAll=()=>{if(!P)return;cells.forEach(c=>c.dataset.v='-');paint(true)};
 
 function push(){hist.push(M.slice());if(hist.length>300)hist.shift()}
@@ -1599,7 +1603,7 @@ function flashCell(k){const c=cells[k];c.classList.remove('flash');void c.offset
 function hint(){
   if(done)return;
   if(S.inv.hint<=0){
-    ask({t:'נגמרו הרמזים',p:`רמזים חדשים מגיעים מתיבת היער (כל ${ECON.chestEvery} שלבים), ממתנת הכניסה היומית וממשימות. אפשר גם לקנות רמז ב-${ECON.hintPrice} נוצות (יש לך ${S.fe}).`,
+    ask({t:'נגמרו הרמזים',p:`רמזים חדשים מגיעים במתנה היומית ובכל תיבת יער שלישית. אפשר גם לקנות רמז ב-${ECON.hintPrice} נוצות (יש לך ${S.fe}).`,
       y:`לקנות רמז · ${ECON.hintPrice} נוצות`,yOk:S.fe>=ECON.hintPrice,n:'לא עכשיו',onY:()=>{S.fe-=ECON.hintPrice;S.inv.hint++;walletUI();save();sfx.coin();hint()}});
     return}
   const xk=P.sol.find(k=>M[k]===1);
@@ -1876,7 +1880,10 @@ function renderPath(scroll){
   }
   box.querySelectorAll('.node,.chap').forEach(e=>e.remove());
   box.insertAdjacentHTML('beforeend',html);
-  box.querySelectorAll('.node:not(.lock)').forEach(el=>el.onclick=()=>{save();S.car.lvl=+el.dataset.l;S.cur.car=null;closeView('pathv');play('car',{intro:true})});
+  box.querySelectorAll('.node:not(.lock)').forEach(el=>el.onclick=()=>{save();const L=+el.dataset.l,c=S.cur.car;S.car.lvl=L;
+    // the level being played goes on from where it stopped; another level starts fresh
+    if(!c||c.done||c.k!==`c-${L}`){if(c&&!c.done&&(c.e||c.h||c.xu))markRetry(c.k);S.cur.car=null}
+    closeView('pathv');play('car',{intro:true})});
   if(scroll)sc.scrollTop=pos(cur).y-sc.clientHeight*.55;
 }
 $('pback').onclick=()=>closeView('pathv');
@@ -2026,7 +2033,7 @@ $('nwok').onclick=()=>closeOv('news');
 $('nwall').onclick=()=>{closeOv('news');openAbout('lg-news')};
 $('reset').onclick=e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='להקיש שוב כדי למחוק הכול, כולל האוסף';return}
   const keep={auto:S.auto,snd:S.snd,vib:S.vib,rules:S.rules,first:S.first};
-  S=Object.assign(fresh(),keep);checkLogin();setSkin(1);closeOv('set');showHome();toast('ההתקדמות אופסה')};
+  S=Object.assign(fresh(),keep);LK='';pending=null;checkLogin();setSkin(1);closeOv('set');showHome();toast('ההתקדמות אופסה')};
 function fresh(){return{v:VER,mode:'car',car:{lvl:1,max:1},rnd:{n:6,d:0,seed:1},best:{},stars:{},times:{},score:0,auto:true,snd:true,vib:true,rules:true,first:'x',
   cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:ECON.feStart,inv:{hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0}}
 
@@ -2096,6 +2103,7 @@ function start(d){
       if(solved)setTimeout(()=>toast(`עדכנו את הלוחות: כולם פתירים עכשיו בהיגיון. ממשיכים בקריירה משלב ${L}`),1200);
     }
     S.inv=Object.assign({hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},S.inv||{});S.login=Object.assign({last:null,streak:0,total:0,claimed:null},S.login||{});
+    for(const m of['car','rnd','day'])if(S.re?.[m]){const k=S.re[m];delete S.re[m];S.re[k]=1} // 2.4.0-2.4.2 kept one mark per mode
     S.daily=Object.assign({done:{}},S.daily||{});S.coll=S.coll&&Object.keys(S.coll).length?S.coll:{1:1};S.v=VER;
   }
   skipDone();
