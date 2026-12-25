@@ -291,6 +291,20 @@ await scenario('owl pack: fits the phone, no sideways scroll, clear "use this ow
   if (!r.was) check(/בשימוש/.test(r.after) && r.skin === r.id, 'pressing it puts that owl on the board');
 });
 
+await scenario('going back: one step at a time, and never to a finished board', async () => {
+  const r = await run(`await closeGifts();const out={},top=()=>document.elementFromPoint(innerWidth/2,innerHeight*.7)?.closest('.view,.ov,#homev,#gamev')?.id,back=async()=>{history.back();await sleep(400)};
+    $('h-alb').click();await sleep(400);document.querySelector('#agrid .hcard:not(.lock)').click();await sleep(400);out.a=[top()];await back();out.a.push(top());await back();out.a.push(top());
+    $('h-car').click();await sleep(800);$('hintx').click();await sleep(400);await back();out.b=[!$('hxc').hidden,document.body.dataset.v];await back();out.b.push(document.body.dataset.v);
+    $('h-car').click();await sleep(800);const {sol}=solveScreen(),l0=$('g-lv').textContent;for(const k of sol){if(v(k)==='o')continue;if(v(k)==='x'){tapAt(k);await sleep(420)}await dbl(k)}await sleep(2600);
+    out.win=!$('win').hidden;$('wpath').click();await sleep(600);$('pback').click();await sleep(900);
+    out.c=[document.body.dataset.v,+$('g-lv').textContent-+l0,cellsEl().filter(c=>c.dataset.v==='o').length,document.body.classList.contains('lock')];await back();out.home=document.body.dataset.v;return out`);
+  check(r.a.join() === 'zoom,album,homev', 'back closes the card, then the collection: ' + r.a);
+  check(r.b.join() === 'false,game,home', 'back closes the hint and stays on the board, then goes home: ' + r.b);
+  check(r.win, 'level solved');
+  check(r.c.join() === 'game,1,0,false', 'closing the map after a win opens the next level, not the solved board: ' + r.c);
+  check(r.home === 'home', 'and back from there goes home');
+});
+
 await scenario('owls on the board come alive: each blinks, tilts or looks aside within 10-30 seconds', async () => {
   const r = await run(`$('h-car').click();await sleep(800);const {sol}=solveScreen();await dbl(sol[0]);await dbl(sol[1]);
     const seen=new Set(),lid=document.querySelector('#owlz image').getAttribute('href');

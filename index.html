@@ -1219,11 +1219,10 @@ function showHome(){
   document.body.dataset.v='home';closeAllViews();homeUI();walletUI();scrollTo(0,0);
 }
 function play(m,o={}){
-  S.mode=m;document.body.dataset.v='game';if(location.hash!=='#game')location.hash='game';
+  S.mode=m;document.body.dataset.v='game';navSync();
   load(o);scrollTo(0,0);
 }
-addEventListener('hashchange',()=>{if(location.hash!=='#game'&&document.body.dataset.v==='game'){save();showHome()}});
-function goHome(){if(HX)closeHint();save();if(location.hash==='#game')history.back();else showHome()}
+function goHome(){if(HX)closeHint();save();if(done)skipDone();showHome()}
 
 function homeUI(){
   TD=today();
@@ -1283,7 +1282,7 @@ function load(o={}){
   // the three rules stay in sight only while the game is new; after that they live under help
   $('rstrip').hidden=m!=='car'||S.car.max>5;
   heartsUI();walletUI();scoreUI();comboUI();
-  $('win').hidden=true;
+  closeOv('win');
   paint(true);save();
   if(!done&&heartsLeft()<=0)setTimeout(outOfHearts,300);
   if(o.intro&&m==='car'){const L=S.car.lvl,prev=careerSpec(L-1);let txt=null;
@@ -1449,7 +1448,7 @@ function praise({perfect,fast,n,day}){
   return pick(['חשיבה צלולה, פתרון יפה!','הינשופים יושבים בדיוק במקום. כל הכבוד!']);
 }
 function celebrate({st,fe,levelScore}){
-  if(!done)return;
+  if(!done||document.body.dataset.v!=='game')return;
   openOv('win');sfx.win();flash();
   const wb=$('win').querySelector('.wbox');wb.style.zoom='';const fit=Math.min(innerWidth>900&&innerHeight>820?1.2:1,(innerHeight-20)/(wb.offsetHeight+8));if(fit!==1)wb.style.zoom=Math.max(.72,fit).toFixed(3);
   const W=innerWidth,H=innerHeight;
@@ -1491,11 +1490,35 @@ $('askn').onclick=()=>{const o=askCb;closeOv('ask');o?.onN?.()};
 /* overlays and views */
 const OVS=['win','disc','zoom','set','ask','login','rndp','news','tut'],VIEWS=['pathv','album','rewv','helpv','aboutv'];
 const unlock=()=>{if(OVS.every(x=>$(x).hidden)&&VIEWS.every(x=>$(x).hidden))document.body.classList.remove('lock')};
-const closeOv=id=>{$(id).hidden=true;unlock()};
-const openOv=id=>{$('toast').classList.remove('on');$(id).hidden=false;document.body.classList.add('lock')};
-function openView(id){$(id).hidden=false;document.body.classList.add('lock')}
-function closeView(id){$(id).hidden=true;unlock();if(document.body.dataset.v==='home')homeUI()}
-function closeAllViews(){OVS.concat(VIEWS).forEach(id=>$(id).hidden=true);unlock()}
+// everything open above the current screen, bottom to top
+const lay=[],layOn=id=>{const i=lay.indexOf(id);if(i>=0)lay.splice(i,1);lay.push(id);navSync()},layOff=id=>{const i=lay.indexOf(id);if(i>=0)lay.splice(i,1);navSync()};
+const closeOv=id=>{$(id).hidden=true;unlock();layOff(id)};
+const openOv=id=>{$('toast').classList.remove('on');$(id).hidden=false;document.body.classList.add('lock');layOn(id)};
+// a screen opened from another screen goes above it, wherever it stands in the page
+function openView(id){layOn(id);$(id).style.zIndex=15+Math.min(4,VIEWS.filter(x=>x!==id&&!$(x).hidden).length);$(id).hidden=false;document.body.classList.add('lock')}
+function closeView(id){$(id).hidden=true;unlock();layOff(id);
+  if(!$('rewv').hidden)renderRew();if(!$('album').hidden)renderAlbum();
+  if(document.body.dataset.v==='home')homeUI();else if(done&&!lay.length)resume()}
+function closeAllViews(){OVS.concat(VIEWS).forEach(id=>$(id).hidden=true);unlock();lay.length=0;navSync()}
+// back from the collection or the map after a win: the solved board has nothing left to do, so the next one opens
+function resume(){if(mode()==='day')goHome();else load({intro:true})}
+
+/* the phone's back button closes one thing at a time: a card, then the screen under it, then the board, and only then the game.
+   The browser history holds one entry for each open layer; hd is how many there are now. */
+let hd=history.state?.d|0,hBusy=false,hOff=false,hT=0;
+const backOf={hxc:()=>closeHint(),win:()=>$('whome').onclick(),disc:()=>discCtx==='win'?$('whome').onclick():$('dgo').onclick(),tut:()=>{tutDone=null;closeOv('tut')}};
+function backOne(){const id=lay.at(-1);if(id)(backOf[id]||(()=>OVS.includes(id)?closeOv(id):closeView(id)))();else if(document.body.dataset.v==='game')goHome()}
+const depth=()=>(document.body.dataset.v==='game'?1:0)+lay.length;
+function navSync(){clearTimeout(hT);hT=setTimeout(navDo,0)}
+function navDo(){
+  if(hBusy||hOff)return;const w=depth();
+  try{while(hd<w)history.pushState({d:hd+1},'',location.pathname+location.search),hd++;
+    if(hd>w){const n=hd-w;hd=w;hBusy=true;history.go(-n);setTimeout(()=>{if(hBusy){hBusy=false;navDo()}},700)}}catch(e){hOff=true}
+}
+addEventListener('popstate',e=>{
+  const d=e.state?.d|0;if(hBusy){hBusy=false;hd=d;navDo();return}
+  const back=d<hd;hd=d;if(back)for(let i=0;i<9&&depth()>d;i++)backOne();navSync();
+});
 
 function next(){closeOv('win');closeOv('disc');const m=mode();
   if(m==='day'){goHome();return}
@@ -1615,8 +1638,7 @@ B.addEventListener('keydown',e=>{
   else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();setCell(k,0)}
 });
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&HX){closeHint();return}
-  if(e.key==='Escape'){for(const id of['zoom','set','rndp'])if(!$(id).hidden){closeOv(id);return}for(const id of['helpv','rewv','album','pathv'])if(!$(id).hidden){closeView(id);return}}
+  if(e.key==='Escape'&&lay.length)backOne();
 });
 function undo(){if(done||!hist.length)return;M=hist.pop();combo=0;comboUI();sfx.clear();paint(true);save()}
 $('hint').onclick=hint;
@@ -1674,9 +1696,9 @@ function hintX(){
   cells.forEach((c,k)=>{const tg=d.cells.includes(k),fo=d.focus.includes(k);c.classList.toggle('tg',tg);c.classList.toggle('ow',tg&&d.kind==='owl');c.classList.toggle('fo',fo&&!tg);c.classList.toggle('dim',!tg&&!fo);
     if(tg){const dd=Math.max(Math.abs(Math.floor(k/n)-Math.floor(c0/n)),Math.abs(k%n-c0%n));c.style.setProperty('--d',`${dd*50}ms`)}});
   $('hxt').innerHTML=d.text;$('hxgo').textContent=d.btn||(d.cells.length>1?`לסמן × ב-${d.cells.length} משבצות`:'לסמן ×');
-  hudAt();$('hxc').hidden=false;$('hxgo').focus({preventScroll:true});
+  hudAt();$('hxc').hidden=false;layOn('hxc');$('hxgo').focus({preventScroll:true});
 }
-function closeHint(){HX=null;document.body.classList.remove('hintmode');$('hxc').hidden=true;cells.forEach(c=>c.classList.remove('tg','ow','fo','dim'))}
+function closeHint(){HX=null;document.body.classList.remove('hintmode');$('hxc').hidden=true;layOff('hxc');cells.forEach(c=>c.classList.remove('tg','ow','fo','dim'))}
 function applyHint(){
   const d=HX;if(!d)return;closeHint();
   S.inv.xh--;xu++;walletUI();combo=0;comboUI();
