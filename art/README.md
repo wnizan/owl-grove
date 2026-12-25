@@ -14,7 +14,7 @@
 | night green | `#2f7a4e` to `#0b2219` | only behind a celebration or a pack, with gold rays |
 | berry | `#ee4b4b` | mistakes, a small dot for news |
 
-Board colours are solid and saturated (`COLORS` in `index.html`), marks are white. Type: Rubik.
+Board colours are solid and saturated (`COLORS` in `index.html`), marks are white. Type: Fredoka, 600 for titles and 400 to 500 for text, never under 14 px.
 
 Rules of thumb: during play nothing covers the board. The owl in use peeks from behind it, only where there is empty room, and moves only in answer to the player. The piece on the board is the owl's head, as large as the square allows. Buttons are wood from the owl's own tree: one dark plank per screen, light planks beside it, everything else only an icon or a word. The main button on the home screen hangs from the branch. Buttons get no gloss, outline or colour of their own. One icon per meaning. Drama belongs to winning, not to playing. Never: one pale colour over everything, grey marks, a stiff owl without an expression.
 
