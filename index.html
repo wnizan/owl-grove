@@ -660,10 +660,12 @@ footer{text-align:center;color:var(--mute);font-size:15px;padding-bottom:max(26p
       <details><summary>טעויות, רמזים ופרסים</summary><div class="lb"><ul>
         <li>כל לוח פתיר בהיגיון בלבד, בלי ניחושים.</li>
         <li>ינשוף במקום שגוי עולה לב ומבטל בונוס: קודם את בונוס בלי-טעויות, אחר כך את בונוס המהירות, ואז חצי מבונוס הסיום.</li>
+        <li><b>כוכבים:</b> שלושה על פתרון בלי טעויות, בלי עזרה ובזמן היעד של הלוח. שניים אם חרגת מהזמן, או אם הייתה טעות אחת או עזרה אחת. בכל מקרה אחר כוכב אחד. אפשר לשחק שוב ולשפר.</li>
         <li><b>מציאת ינשוף</b> מושיבה ינשוף במקומו. מקבלים עוד במתנה היומית, בכל תיבת יער שלישית, או בחנות ב-60 נוצות.</li>
         <li><b>סימון ×</b> מסביר ומסמן את הצעד ההגיוני הבא. מקבלים עוד במתנה היומית, בתיבת היער, בבונוס המשימות, או בחנות ב-25 נוצות.</li>
+        <li><b>חבילות ינשופים</b> מתמלאות לפי הכוכבים, וכל חבילה רביעית נדירה.</li>
         <li><b>נוצות</b> מרוויחים בכל שלב חדש, במשימות היומיות ובמתנות הכניסה.</li>
-        <li><b>אתגר הפרק:</b> משלב 20, בסוף כל פרק מחכה לוח קשה במיוחד עם 50 נוצות.</li>
+        <li><b>אתגר הפרק:</b> משלב 20, בסוף כל פרק מחכה לוח קשה במיוחד עם 25 נוצות.</li>
       </ul></div></details>
       <details><summary>להתקין כאפליקציה</summary><div class="lb"><ul>
         <li><b>אייפון:</b> פותחים בספארי, מקישים על כפתור השיתוף ובוחרים "הוספה למסך הבית".</li>
@@ -989,7 +991,7 @@ const $=id=>document.getElementById(id);
 const KEY='owl-grove-v1',VER=3;
 const APP_VER='2.4.0';
 /* version history, newest first (kept in step with CHANGELOG.md, sw.js and package.json) */
-const CHANGES=[{"v":"2.4.0","d":"25.12.2026","items":["גופן חדש, עגול ורך, וטקסטים גדולים יותר","כפתור החזרה של הטלפון סוגר דבר אחד בכל פעם, ולא יוצא מהמשחק","חזרה מהאוסף או מהמפה אחרי ניצחון ממשיכה לשלב הבא"]},{"v":"2.3.0","d":"24.12.2026","items":["הינשוף של המשחק קם לתחייה: דמות תלת ממדית עם הבעות, שמלווה אתכם מעל הלוח","16 ינשופים חדשים, ולכל אחד משהו משלו: צעיף, משקפיים, כובע קש, פרח או כתר","כפתורי עץ: הכפתור הראשי תלוי על הענף של הינשוף, ומסך בית חי","יער חדש במפת המסע, בארבע עונות","הלוח מגיב לכל מהלך: הנקודות עפות לניקוד והאזור זוהר","הגופן והציורים הם חלק מהמשחק, והכול עובד גם בלי אינטרנט"]},{"v":"1.12.1","d":"19.12.2026","items":["תרגול משופר: מסמנים × בעצמכם על המשבצות שאי אפשר לשבת בהן, כל × מוסבר, ובסוף הקשה כפולה מושיבה את הינשוף","המשבצות הרלוונטיות מסומנות במסגרת, והמקום הנכון מהבהב עם הסבר","לוחות גדולים מנצלים את רוחב הטלפון: מסגרת דקה יותר, תעלות דקות יותר, ותיקון שבגללו לוח 8×8 הוקטן בגרסה הקודמת"]},{"v":"1.12.0","d":"19.12.2026","items":["תרגול אינטראקטיבי: שלושה לוחות קטנים, חוק בכל אחד, שפותרים לבד (נפתח לשחקנים חדשים, וזמין תמיד במסך \"איך משחקים\")","לוחות 7×7 ומעלה ברורים יותר: × גדול וכהה יותר, ינשופים גדולים יותר, ופחות עמעום","במסך הבית שורת ניקוד במקום הספירה לחידה הבאה","המסך לא מחשיך בזמן שחושבים על לוח"]},{"v":"1.11.0","d":"19.12.2026","items":["עקומת קושי חלקה: לכל לוח יש ציון קושי (כמות צעדי ההסקה, הצעדים הקשים, הטכניקה הקשה ביותר וכמה הלוח פתוח כשנדרש צעד קשה), והקריירה בוחרת לוח שמתאים לשלב","כל פרק מטפס בהדרגה, ואתגר הפרק הוא תמיד הלוח הקשה בפרק"]},{"v":"1.10.0","d":"19.12.2026","items":["שם חדש: הינשוף · חידות היגיון","כלכלה מאוזנת: נוצות ורמזים מרוויחים בעבודה, ורמז הוא שוב משהו ששווה לשמור","\"מסלול הקריירה\" נקרא עכשיו \"המסע ביער\", והכפתור הראשי אומר \"המשך לשלב\"","תיקונים: לוח זהה בכל מכשיר, ינשוף מזכה בניקוד פעם אחת, ומשחק שלא הסתיים לא נמחק ביום חדש"]},{"v":"1.9.0","d":"19.12.2026","items":["ניהול גרסאות: מספר הגרסה מופיע בהגדרות, וחלון \"מה חדש\" נפתח אחרי עדכון","מידע משפטי: תנאי שימוש, מדיניות פרטיות, הצהרת נגישות וזכויות יוצרים","אזורי הצבע בלוח מצוירים כצורה אחת: כל הפינות מעוגלות, גם הפנימיות, בלי תפרים בין משבצות"]},{"v":"1.8.0","d":"19.12.2026","items":["מסך חגיגה חדש: במה תלת-ממדית לינשוף, כותרת תלת-ממדית וכרטיס סיכום מסודר שנכנס בכל טלפון","שורת החוקים בזמן המשחק דקה ושקטה יותר"]},{"v":"1.7.0","d":"19.12.2026","items":["10 פרקים חדשים (11 עד 20), לכל אחד נקודת ציון משלו","אחרי פרק 20 היער עובר עונות: סתיו, חורף ואביב"]},{"v":"1.6.0","d":"19.12.2026","items":["עיצוב תלת-ממדי רך במפה, במסך הבית, בלוח, בכרטיסים ובכפתורים","פינות פנימיות נקיות בלוח ומסך משחק רגוע יותר"]},{"v":"1.5.0","d":"19.12.2026","items":["קריירה שמתקדמת מהר יותר, מפה עם נחלים, גשרים ויערות","אתגר הפרק, וינשופים שממצמצים וקופצים על הלוח"]},{"v":"1.4.0","d":"19.12.2026","items":["טעות מבטלת בונוס במקום להוריד נקודות","חידה יומית קלה ומסודרת יותר"]},{"v":"1.3.0","d":"19.12.2026","items":["מסך בית רגוע, צליל עיפרון ל-×, הקשה והקשה כפולה","חבילות ינשופים שמרוויחים, ושני סוגי רמזים עם הסבר"]},{"v":"1.2.0","d":"19.12.2026","items":["כל הלוחות פתירים בהיגיון בלבד","מסך בית, קושי שעולה בקריירה וניקוד חי"]},{"v":"1.1.0","d":"19.12.2026","items":["חידה יומית, מסלול התקדמות, אוסף ינשופים ומערכת תגמולים"]},{"v":"1.0.0","d":"19.12.2026","items":["הגרסה הראשונה של המשחק"]}];
+const CHANGES=[{"v":"2.4.0","d":"25.12.2026","items":["גופן חדש, עגול ורך, וטקסטים גדולים יותר","כפתור החזרה של הטלפון סוגר דבר אחד בכל פעם, ולא יוצא מהמשחק","חזרה מהאוסף או מהמפה אחרי ניצחון ממשיכה לשלב הבא","כוכב שלישי רק על פתרון בלי טעויות, בלי עזרה ובזמן היעד של הלוח","ניקוד חדש: לוחות קשים שווים יותר","פרסים מאוזנים: נוצות, חבילות ומתנות מגיעות לאט יותר, וכל קלף חדש מרגש יותר"]},{"v":"2.3.0","d":"24.12.2026","items":["הינשוף של המשחק קם לתחייה: דמות תלת ממדית עם הבעות, שמלווה אתכם מעל הלוח","16 ינשופים חדשים, ולכל אחד משהו משלו: צעיף, משקפיים, כובע קש, פרח או כתר","כפתורי עץ: הכפתור הראשי תלוי על הענף של הינשוף, ומסך בית חי","יער חדש במפת המסע, בארבע עונות","הלוח מגיב לכל מהלך: הנקודות עפות לניקוד והאזור זוהר","הגופן והציורים הם חלק מהמשחק, והכול עובד גם בלי אינטרנט"]},{"v":"1.12.1","d":"19.12.2026","items":["תרגול משופר: מסמנים × בעצמכם על המשבצות שאי אפשר לשבת בהן, כל × מוסבר, ובסוף הקשה כפולה מושיבה את הינשוף","המשבצות הרלוונטיות מסומנות במסגרת, והמקום הנכון מהבהב עם הסבר","לוחות גדולים מנצלים את רוחב הטלפון: מסגרת דקה יותר, תעלות דקות יותר, ותיקון שבגללו לוח 8×8 הוקטן בגרסה הקודמת"]},{"v":"1.12.0","d":"19.12.2026","items":["תרגול אינטראקטיבי: שלושה לוחות קטנים, חוק בכל אחד, שפותרים לבד (נפתח לשחקנים חדשים, וזמין תמיד במסך \"איך משחקים\")","לוחות 7×7 ומעלה ברורים יותר: × גדול וכהה יותר, ינשופים גדולים יותר, ופחות עמעום","במסך הבית שורת ניקוד במקום הספירה לחידה הבאה","המסך לא מחשיך בזמן שחושבים על לוח"]},{"v":"1.11.0","d":"19.12.2026","items":["עקומת קושי חלקה: לכל לוח יש ציון קושי (כמות צעדי ההסקה, הצעדים הקשים, הטכניקה הקשה ביותר וכמה הלוח פתוח כשנדרש צעד קשה), והקריירה בוחרת לוח שמתאים לשלב","כל פרק מטפס בהדרגה, ואתגר הפרק הוא תמיד הלוח הקשה בפרק"]},{"v":"1.10.0","d":"19.12.2026","items":["שם חדש: הינשוף · חידות היגיון","כלכלה מאוזנת: נוצות ורמזים מרוויחים בעבודה, ורמז הוא שוב משהו ששווה לשמור","\"מסלול הקריירה\" נקרא עכשיו \"המסע ביער\", והכפתור הראשי אומר \"המשך לשלב\"","תיקונים: לוח זהה בכל מכשיר, ינשוף מזכה בניקוד פעם אחת, ומשחק שלא הסתיים לא נמחק ביום חדש"]},{"v":"1.9.0","d":"19.12.2026","items":["ניהול גרסאות: מספר הגרסה מופיע בהגדרות, וחלון \"מה חדש\" נפתח אחרי עדכון","מידע משפטי: תנאי שימוש, מדיניות פרטיות, הצהרת נגישות וזכויות יוצרים","אזורי הצבע בלוח מצוירים כצורה אחת: כל הפינות מעוגלות, גם הפנימיות, בלי תפרים בין משבצות"]},{"v":"1.8.0","d":"19.12.2026","items":["מסך חגיגה חדש: במה תלת-ממדית לינשוף, כותרת תלת-ממדית וכרטיס סיכום מסודר שנכנס בכל טלפון","שורת החוקים בזמן המשחק דקה ושקטה יותר"]},{"v":"1.7.0","d":"19.12.2026","items":["10 פרקים חדשים (11 עד 20), לכל אחד נקודת ציון משלו","אחרי פרק 20 היער עובר עונות: סתיו, חורף ואביב"]},{"v":"1.6.0","d":"19.12.2026","items":["עיצוב תלת-ממדי רך במפה, במסך הבית, בלוח, בכרטיסים ובכפתורים","פינות פנימיות נקיות בלוח ומסך משחק רגוע יותר"]},{"v":"1.5.0","d":"19.12.2026","items":["קריירה שמתקדמת מהר יותר, מפה עם נחלים, גשרים ויערות","אתגר הפרק, וינשופים שממצמצים וקופצים על הלוח"]},{"v":"1.4.0","d":"19.12.2026","items":["טעות מבטלת בונוס במקום להוריד נקודות","חידה יומית קלה ומסודרת יותר"]},{"v":"1.3.0","d":"19.12.2026","items":["מסך בית רגוע, צליל עיפרון ל-×, הקשה והקשה כפולה","חבילות ינשופים שמרוויחים, ושני סוגי רמזים עם הסבר"]},{"v":"1.2.0","d":"19.12.2026","items":["כל הלוחות פתירים בהיגיון בלבד","מסך בית, קושי שעולה בקריירה וניקוד חי"]},{"v":"1.1.0","d":"19.12.2026","items":["חידה יומית, מסלול התקדמות, אוסף ינשופים ומערכת תגמולים"]},{"v":"1.0.0","d":"19.12.2026","items":["הגרסה הראשונה של המשחק"]}];
 
 // nine well-separated hues; colours are assigned so that neighbouring regions never look alike
 const COLORS=['#f0605d','#f7952f','#f5c22f','#84c944','#27ad94','#46a3f0','#8d6ee0','#f382b7','#8b9bb3'];
@@ -1062,23 +1064,34 @@ const shiftDay=(o,k)=>{const d=new Date(o.y,o.m,o.d+k);return{y:d.getFullYear(),
 const chapter=L=>{const c=Math.floor((L-1)/10),s=Math.floor(c/CHAPTERS.length)%SEASONS.length;return{num:c+1,name:CHAPTERS[c%CHAPTERS.length]+(s?` ב${SEASONS[s]}`:''),season:s}};
 
 /* economy */
-// a hint should cost about 4-5 solved levels; free hints are a treat, not a flood
-const ECON={hearts:3,hintStart:3,hintPrice:60,freezePrice:60,packPrice:120,rarePackPrice:260,heartsPrice:40,chestEvery:8,packGoal:12,xhStart:5,xhPrice:25,luckyChance:.08,
-  base:{5:5,6:6,7:8,8:10,9:12}};
-const LOGIN=[{fe:10},{fe:15,x:1},{fe:20},{fe:0,h:1},{fe:25,x:1,card:'r'},{fe:30,x:2},{fe:50,h:1,x:2,card:'e',fz:1}];
+// Pace, for about 10 levels and the daily puzzle a day: roughly one card a day and a full collection in 3-5 weeks;
+// a hint costs about 4 levels of income. Free hints are a treat, not a flood. tests/economy.test.mjs guards these limits.
+const ECON={hearts:3,feStart:20,hintStart:2,xhStart:3,hintPrice:60,xhPrice:25,freezePrice:60,heartsPrice:30,packPrice:200,rarePackPrice:450,
+  base:{5:2,6:3,7:4,8:5,9:6},star3:2,daily:6,luckyChance:.05,challenge:25,challengePack:3,chestEvery:10,chestFe:10,packGoal:20,rareEvery:4,pity:5,questFe:15};
+const LOGIN=[{fe:5},{fe:8},{fe:10},{fe:0,x:1},{fe:12},{fe:15,x:1},{fe:25,h:1,card:'r'}];
+// the time for the third star: a bigger and harder board (diff = the generator's difficulty score) gets more
+const starTime=(n,diff)=>Math.round((1.2*n*n+2.5*diff)/5)*5;
+// slips = mistakes + every hint of both kinds + starting over after running out of hearts
+const starsFor=(slips,t,par)=>slips>1?1:slips||t>par?2:3;
+const r5=v=>Math.round(v/5)*5;
+const owlPts=(n,combo)=>r5((10+2*(n-5))*Math.min(2,1+(combo-1)*.25));
+const bonuses=(n,diff,t,par)=>({fin:r5(10*n+diff),clean:10*n,spd:r5(Math.max(0,1-t/par)*10*n)});
+// feathers and pack points for a board solved for the first time; quick random boards are not a way to farm packs
+const feathersFor=(n,st,m)=>Math.round((ECON.base[n]+(st===3?ECON.star3:0)+(m==='day'?ECON.daily:0))*(m==='rnd'?.5:1));
+const packPts=(n,st,m)=>m==='rnd'?(n>=7&&st===3?1:0):(st===3?2:1)+(m==='day'?1:0);
 const QUESTS=[
- {id:'solve3',i:'ic-map',t:'לפתור 3 שלבים',n:3,ev:'solve',r:15},
- {id:'solve5',i:'ic-map',t:'לפתור 5 שלבים',n:5,ev:'solve',r:20},
- {id:'nohint',i:'ic-find',t:'לפתור 2 שלבים בלי רמזים',n:2,ev:'nohint',r:15},
- {id:'perfect',i:'star',t:'לפתור שלב בלי טעויות ובלי רמזים',n:1,ev:'perfect',r:15},
- {id:'daily',i:'ic-cal',t:'לפתור את החידה היומית',n:1,ev:'daily',r:15},
- {id:'big',i:'ic-xhint',t:'לפתור שלב בגודל 7×7 ומעלה',n:1,ev:'big',r:15},
- {id:'owls',i:'owlh',t:'להושיב 25 ינשופים',n:25,ev:'owl',r:10},
- {id:'combo',i:'ic-trophy',t:'להגיע לקומבו ×5',n:1,ev:'combo5',r:15},
- {id:'fast',i:'ic-clock',t:'לפתור שלב בפחות מ-2 דקות',n:1,ev:'fast',r:15}];
+ {id:'solve3',i:'ic-map',t:'לפתור 3 שלבים',n:3,ev:'solve',r:8},
+ {id:'solve5',i:'ic-map',t:'לפתור 5 שלבים',n:5,ev:'solve',r:12},
+ {id:'nohint',i:'ic-find',t:'לפתור 2 שלבים בלי רמזים',n:2,ev:'nohint',r:8},
+ {id:'perfect',i:'star',t:'לפתור 2 שלבים בלי טעויות ובלי רמזים',n:2,ev:'perfect',r:8},
+ {id:'daily',i:'ic-cal',t:'לפתור את החידה היומית',n:1,ev:'daily',r:8},
+ {id:'big',i:'ic-xhint',t:'לפתור שלב בגודל 7×7 ומעלה',n:1,ev:'big',r:8},
+ {id:'owls',i:'owlh',t:'להושיב 40 ינשופים',n:40,ev:'owl',r:8},
+ {id:'combo',i:'ic-trophy',t:'להגיע לקומבו ×6',n:1,ev:'combo6',r:8},
+ {id:'fast',i:'ic-clock',t:'לפתור לוח 6×6 ומעלה בפחות מ-2 דקות',n:1,ev:'fast',r:8}];
 
 let S={v:VER,mode:'car',car:{lvl:1,max:1},rnd:{n:6,d:0,seed:1},best:{},stars:{},times:{},score:0,auto:true,snd:true,vib:true,rules:true,first:'x',
-  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:50,inv:{hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0};
+  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:ECON.feStart,inv:{hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0};
 let P,M=[],hist=[],t=0,hints=0,xu=0,miss=0,extra=0,lsc=0,pen=0,combo=0,mc=0,done=false,cells=[],units=[],drag=null,TD=today(),pending=null,discCtx='win',RC=[],FP='',scored=new Set(),LK='',LM='';
 const hot=window.claude?.hot;
 const mode=()=>S.mode;
@@ -1325,12 +1338,12 @@ function paint(quiet,from=-1){
   if(!done&&A.owls.length===n&&!A.bad.size)win();
 }
 
-/* collectible draw: weighted by rarity, never below the tier "min"; after 4 draws without a new owl, the next one is always new */
+/* collectible draw: weighted by rarity, never below the tier "min"; after ECON.pity draws without a new owl, the next one is always new */
 const RANK={c:0,r:1,e:2,l:3};
 function draw(min='c'){
   let pool=OWLS.filter(o=>RANK[o.r]>=RANK[min]);
   const missing=OWLS.filter(o=>!S.coll[o.id]),missIn=pool.filter(o=>!S.coll[o.id]);
-  if(S.dry>=4&&missing.length)pool=missIn.length?missIn:missing;
+  if(S.dry>=ECON.pity&&missing.length)pool=missIn.length?missIn:missing;
   const cnt={};pool.forEach(o=>cnt[o.r]=(cnt[o.r]||0)+1);
   const w=pool.map(o=>TW[o.r]/cnt[o.r]),tot=w.reduce((a,b)=>a+b,0);
   let p=Math.random()*tot,i=0;while(i<pool.length-1&&p>w[i]){p-=w[i];i++}
@@ -1356,56 +1369,55 @@ function sparks(c,n){
 }
 /* score: every correct owl scores, a streak of correct owls multiplies it */
 function owlPoints(k){
-  scored.add(k);combo++;mc=Math.max(mc,combo);const base=40+10*(P.n-5),mult=Math.min(3,1+(combo-1)*.5),pts=Math.round(base*mult/5)*5;
+  scored.add(k);combo++;mc=Math.max(mc,combo);const pts=owlPts(P.n,combo);
   lsc+=pts;comboUI();scoreUI(false);flyPts(k,pts);
   const rg=B.querySelector(`.reg[data-r="${P.reg[k]}"]`);if(rg){rg.classList.remove('lit');void rg.getBoundingClientRect();rg.classList.add('lit');setTimeout(()=>rg.classList.remove('lit'),800)}
   sparks(cells[k],4+Math.min(combo,6));
   palDo('yes');cells[k].classList.add('i-joy');setTimeout(()=>cells[k]?.classList.remove('i-joy'),950);
-  if(combo===5)questEv('combo5');
+  if(combo===6)questEv('combo6');
 }
 
 function win(){
   done=true;
-  const m=mode(),day=m==='day',rnd=m==='rnd',k=key(),n=P.n,perfect=!hints&&!xu&&!miss;
-  const st=3-Math.min(2,hints+(xu>=2?1:0)+(miss?1:0));
+  const m=mode(),day=m==='day',rnd=m==='rnd',k=key(),n=P.n,again=S.re?.[m]===k,perfect=!hints&&!xu&&!miss&&!again,par=starTime(n,P.score);
+  const st=starsFor(hints+xu+miss+(again?1:0),t,par);if(S.re)delete S.re[m];
   // level bonuses on top of the owl points
   // level score = points for each owl placed during play + bonuses at the end (shown as a breakdown in the celebration)
-  const par=n*n*3,fin=150+50*n,spd=Math.max(0,par-t)*3,
+  const {fin,clean,spd}=bonuses(n,P.score,t,par),
     // [name, points counted, points cancelled by mistakes]: 1st mistake cancels the clean-solve bonus, 2nd the speed bonus, 3rd halves the finish bonus
-    parts=[['ינשופים במקום',lsc,0],miss>=3?['סיום השלב (חצי)',Math.round(fin/2),0]:['סיום השלב',fin,0],!hints&&!xu?(miss?['בלי טעויות',0,250]:['בלי טעויות ורמזים',250,0]):null,spd?(miss>=2?['מהירות',0,spd]:['מהירות',spd,0]):null].filter(p=>p&&(p[1]||p[2]));
+    parts=[['ינשופים במקום',lsc,0],miss>=3?['סיום השלב (חצי)',r5(fin/2),0]:['סיום השלב',fin,0],!hints&&!xu&&!again?(miss?['בלי טעויות',0,clean]:['בלי טעויות ורמזים',clean,0]):null,spd?(miss>=2?['מהירות',0,spd]:['מהירות',spd,0]):null].filter(p=>p&&(p[1]||p[2]));
   let first=false,prev=null,avg=null;
   if(day){const p=S.daily.done[dkey(TD)];first=!p;S.daily.done[dkey(TD)]={t:p?Math.min(p.t,t):t,st:Math.max(p?.st||0,st)}}
-  else if(rnd)first=true;
+  else if(rnd){first=S.rk!==k;S.rk=k} // playing the same random board again pays nothing
   else{prev=S.best[k];first=prev==null;if(prev==null||t<prev)S.best[k]=t;S.stars[k]=Math.max(S.stars[k]||0,st)}
   const arr=S.times[n]||(S.times[n]=[]);if(arr.length)avg=arr.reduce((a,b)=>a+b,0)/arr.length;arr.push(t);if(arr.length>30)arr.shift();
   const levelScore=parts.reduce((a,p)=>a+p[1],0);if(first)S.score+=levelScore;
   // feathers
-  const base=ECON.base[n]||20;
-  let fe=first?Math.round((base+(st===3?3:0)+(perfect?3:0)+(day?20:0))*(rnd?.5:1)):0;
+  let fe=first?feathersFor(n,st,m):0;
   const lucky=first&&Math.random()<ECON.luckyChance;if(lucky)fe*=2;
   S.fe+=fe;
-  const challenge=m==='car'&&first&&careerSpec(S.car.lvl).boss;if(challenge)S.fe+=50;
+  const challenge=m==='car'&&first&&careerSpec(S.car.lvl).boss;if(challenge)S.fe+=ECON.challenge;
   let chest=null;
-  if(first&&!day){S.solved=(S.solved||0)+1;if(S.solved%ECON.chestEvery===0){chest={fe:15,h:(S.solved/ECON.chestEvery)%3===0?1:0,x:1};S.fe+=chest.fe;S.inv.hint+=chest.h;S.inv.xh+=chest.x}}
-  const ppBefore=S.pp||0,ppGain=(!first?0:day?4+st:rnd?Math.max(1,st-1):st+(perfect?1:0))+(challenge?4:0);
+  if(first&&m==='car'){S.solved=(S.solved||0)+1;if(S.solved%ECON.chestEvery===0){chest={fe:ECON.chestFe,h:(S.solved/ECON.chestEvery)%3===0?1:0,x:1};S.fe+=chest.fe;S.inv.hint+=chest.h;S.inv.xh+=chest.x}}
+  const ppBefore=S.pp||0,ppGain=(first?packPts(n,st,m):0)+(challenge?ECON.challengePack:0);
   S.pp=ppBefore+ppGain;pending=null;
-  if(S.pp>=ECON.packGoal){S.pp-=ECON.packGoal;S.packs=(S.packs||0)+1;pending=draw(S.packs%3===0||day?'r':'c')}
+  if(S.pp>=ECON.packGoal){S.pp-=ECON.packGoal;S.packs=(S.packs||0)+1;pending=draw(S.packs%ECON.rareEvery===0?'r':'c')}
   const ppShow={from:ppBefore,gain:ppGain,full:!!pending};
   if(!day&&!rnd&&first){S.car.max=Math.max(S.car.max,S.car.lvl+1)}
-  questEv('solve');if(!hints)questEv('nohint');if(perfect)questEv('perfect');if(day)questEv('daily');if(n>=7)questEv('big');if(t<120)questEv('fast');
+  if(first){questEv('solve');if(!hints&&!xu)questEv('nohint');if(perfect)questEv('perfect');if(day)questEv('daily');if(n>=7)questEv('big');if(n>=6&&t<120)questEv('fast')}
   save();walletUI();
 
   // celebration content
-  const titles=perfect?['מושלם!','מדהים!','מבריק!','גאוני!']:['כל הכבוד!','איזה ינשוף!','יפה מאוד!','הצלחת!'];
+  const titles=st===3?['מושלם!','מדהים!','מבריק!','גאוני!']:['כל הכבוד!','איזה ינשוף!','יפה מאוד!','הצלחת!'];
   const ttl=titles[Math.floor(Math.random()*titles.length)];$('wt').textContent=$('wt').dataset.t=ttl;
   $('stars').innerHTML=[1,2,3].map(()=>STAR(false)).join('');
   $('wp').textContent=praise({perfect,fast:t<par/2,n,day,rnd});
   // one line of facts: which board, how long it took, and what made it special
-  const note=prev!=null&&t<prev?'שיא חדש':day&&streak()>1?`רצף של ${streak()} ימים`:'';
+  const note=perfect&&st<3?`לכוכב שלישי: עד ${fmt(par)}`:prev!=null&&t<prev?'שיא חדש':day&&streak()>1?`רצף של ${streak()} ימים`:'';
   $('wl').innerHTML=`${day?'חידה יומית':rnd?`${n}×${n} · ${RNDD[S.rnd.d].t}`:`שלב ${S.car.lvl}`} · <b>${fmt(t)}</b>${note?` · ${note}`:''}`;
-  $('wbd').innerHTML=parts.map(p=>p[2]?`<div class="off" title="בוטל בגלל טעות"><span>${p[0]}</span><s>${num(p[2])}</s></div>`:`<div><span>${p[0]}</span><b>+${num(p[1])}</b></div>`).join('');
+  $('wbd').innerHTML=parts.map(p=>p[2]?`<div class="off" title="בוטל בגלל טעות"><span>${p[0]}</span><s>${num(p[2])}</s></div>`:`<div><span>${p[0]}</span><b>+${num(p[1])}</b></div>`).join('')+`<div><span>זמן היעד</span><b>${fmt(par)}</b></div>`;
   lsc=levelScore;scoreUI(true);
-  $('wrew').innerHTML=`<span class="pill" aria-label="ניקוד">${TR}<b id="wsc">0</b></span>`+(fe?`<span class="pill" aria-label="נוצות">${FE}<b id="wfe">0</b></span>`:'')+(lucky?'<span class="pill lucky">מזל! נוצות כפולות</span>':'')+(challenge?'<span class="pill chest">אתגר הפרק: 50 נוצות</span>':'')+
+  $('wrew').innerHTML=`<span class="pill" aria-label="ניקוד">${TR}<b id="wsc">0</b></span>`+(fe?`<span class="pill" aria-label="נוצות">${FE}<b id="wfe">0</b></span>`:'')+(lucky?'<span class="pill lucky">מזל! נוצות כפולות</span>':'')+(challenge?`<span class="pill chest">אתגר הפרק: ${ECON.challenge} נוצות</span>`:'')+
     (chest?`<span class="pill chest">${CH}${chest.fe} נוצות${chest.h?', מציאת ינשוף':''} וסימון ×</span>`:'');
   // the pack meter fills during the celebration; a full meter means a pack to open
   const showCp=ppGain>0,PK='<svg viewBox="0 0 24 24"><use href="#ic-card"/></svg>';
@@ -1467,7 +1479,7 @@ function outOfHearts(){
   ask({sad:1,t:'נגמרו הלבבות',p:`אפשר להתחיל את השלב מחדש בחינם, או להמשיך מאיפה שהפסקת עם 3 לבבות נוספים ב-${ECON.heartsPrice} נוצות (יש לך ${S.fe}).`,
     y:`להמשיך · ${ECON.heartsPrice} נוצות`,yOk:S.fe>=ECON.heartsPrice,n:'להתחיל מחדש',
     onY:()=>{S.fe-=ECON.heartsPrice;extra+=3;heartsUI();walletUI();save();toast('קיבלת 3 לבבות')},
-    onN:()=>{S.cur[mode()]=null;load()}});
+    onN:()=>{(S.re||={})[mode()]=key();S.cur[mode()]=null;load()}});
 }
 document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button:not(.c),summary'))sfx.tap()},true);
 let askCb=null;
@@ -1927,12 +1939,12 @@ function checkLogin(){
   L.total=(L.total||0)+1;L.last=td;save();
 }
 const loginDay=()=>(S.login.streak-1)%7;
-const loginReward=i=>{const w=Math.floor((S.login.streak-1)/7),r={...LOGIN[i]};r.fe+=Math.min(3,w)*5;return r};
+const loginReward=i=>{const w=Math.floor((S.login.streak-1)/7),r={...LOGIN[i]};if(r.fe)r.fe+=Math.min(3,w)*2;return r};
 function calHTML(){
   const now=loginDay(),got=S.login.claimed===dkey(TD);
   return LOGIN.map((_,i)=>{const r=loginReward(i),st=i<now||(i===now&&got)?'got':i===now?'now':'';
-    const ico=i===6?CH:r.card?'<svg viewBox="0 0 24 24"><use href="#ic-card"/></svg>':r.h?HI:FE;
-    return`<div class="${st}"><span>${i+1}</span>${ico}<b>${r.fe||r.h||''}</b></div>`}).join('');
+    const ico=i===6?CH:r.card?'<svg viewBox="0 0 24 24"><use href="#ic-card"/></svg>':r.h?HI:r.fe?FE:'<svg viewBox="0 0 24 24"><use href="#ic-xhint"/></svg>';
+    return`<div class="${st}"><span>${i+1}</span>${ico}<b>${r.fe||r.h||r.x||''}</b></div>`}).join('');
 }
 function showLogin(){
   if(!loginNow())return;
@@ -1944,7 +1956,7 @@ $('lgget').onclick=()=>{
   const r=loginReward(loginDay());S.login.claimed=dkey(TD);
   S.fe+=r.fe;S.inv.hint+=r.h||0;S.inv.xh+=r.x||0;if(r.fz)S.inv.freeze+=r.fz;
   let card=r.card?draw(r.card):null;
-  if(S.login.total%10===0&&!card)card=draw('r');
+  if(S.login.total%30===0&&!card)card=draw('r');
   save();walletUI();closeOv('login');sfx.coin();
   const [x,y]=at($('wallet'));FX.burst(x,y,30,['#ffd489','#fff3d2'],{kind:'spark',v:6});
   toast(`קיבלת ${[r.fe?`${r.fe} נוצות`:'',r.h?'מציאת ינשוף':'',r.x?(r.x===1?'סימון ×':`${r.x} סימוני ×`):'',r.fz?'שומר רצף':''].filter(Boolean).join(', ')}`);
@@ -1969,12 +1981,12 @@ function renderRew(){
    `<div class="sec"><h3>מתנה יומית${loginNow()?'<button class="ab ready" id="rlog">לקבל</button>':''}</h3><div class="cal">${calHTML()}</div></div>`+
    `<div class="sec"><h3>משימות היום</h3>`+q.list.map((it,i)=>{const d=QUESTS.find(x=>x.id===it.id),ok=it.p>=d.n;
       return`<div class="q"><svg viewBox="0 0 ${d.i==='owlh'?'100 100':'24 24'}"><use href="#${d.i}"/></svg><div>${d.t}</div><button class="ab${ok&&!it.c?' ready':''}" data-q="${i}"${!ok||it.c?' disabled':''}>${it.c?'התקבל':`${FE}${d.r}`}</button>${it.c?'':`<span class="pbar"><i style="width:${Math.min(1,it.p/d.n)*100}%"></i></span>`}</div>`}).join('')+
-     `<div class="q"><svg viewBox="0 0 24 24"><use href="#ic-gift"/></svg><div>בונוס על שלוש המשימות</div><button class="ab${allDone&&!q.b?' ready':''}" id="rbonus" aria-label="חבילה נדירה וסימון ×"${!allDone||q.b?' disabled':''}>${q.b?'התקבל':PK+XH}</button></div></div>`+
+     `<div class="q"><svg viewBox="0 0 24 24"><use href="#ic-gift"/></svg><div>בונוס על שלוש המשימות</div><button class="ab${allDone&&!q.b?' ready':''}" id="rbonus" aria-label="${ECON.questFe} נוצות וסימון ×"${!allDone||q.b?' disabled':''}>${q.b?'התקבל':`${FE}${ECON.questFe}`+XH}</button></div></div>`+
    `<div class="sec"><h3>בדרך אליך</h3><div class="way">${meter(PK,'חבילה',S.pp||0,ECON.packGoal)}${meter(CH,'תיבה',into,ECON.chestEvery)}</div></div>`+
    `<div class="sec"><h3>חנות</h3>`+shop.map(s=>`<div class="sitem"><svg class="ico" viewBox="0 0 24 24"><use href="#${s.ico}"/></svg><span>${s.t}<small>${s.d}</small></span><button class="ab${S.fe>=s.p?' ready':''}" data-buy="${s.id}" data-p="${s.p}"${S.fe<s.p?' disabled':''}>${FE}${s.p}</button></div>`).join('')+`</div>`;
   $('rlog')?.addEventListener('click',()=>{closeView('rewv');showLogin()});
   $('rw').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const it=q.list[+b.dataset.q],d=QUESTS.find(x=>x.id===it.id);if(it.c||it.p<d.n)return;it.c=true;S.fe+=d.r;sfx.coin();const [x,y]=at(b);FX.burst(x,y,24,['#ffd489','#fff3d2'],{kind:'spark',v:5});save();walletUI();renderRew()});
-  $('rbonus').onclick=()=>{if(q.b||!q.list.every(it=>it.c))return;q.b=true;S.inv.xh+=1;const c=draw('r');save();walletUI();renderRew();sfx.coin();setTimeout(()=>showCard(c),300)};
+  $('rbonus').onclick=()=>{if(q.b||!q.list.every(it=>it.c))return;q.b=true;S.inv.xh+=1;S.fe+=ECON.questFe;save();walletUI();renderRew();sfx.coin();toast(`קיבלת ${ECON.questFe} נוצות וסימון ×`)};
   $('rw').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const p=+b.dataset.p;if(S.fe<p)return;S.fe-=p;const id=b.dataset.buy;
     if(id==='hint'){S.inv.hint++;toast('קנית רמז מציאת ינשוף')}else if(id==='xh'){S.inv.xh+=1;toast('קנית רמז סימון ×')}else if(id==='freeze'){S.inv.freeze++;toast('קנית שומר רצף')}else{const c=draw(id==='rare'?'r':'c');setTimeout(()=>showCard(c),200)}
     sfx.coin();save();walletUI();renderRew()});
@@ -2015,7 +2027,7 @@ $('reset').onclick=e=>{const b=e.currentTarget;if(!b.classList.contains('arm')){
   const keep={auto:S.auto,snd:S.snd,vib:S.vib,rules:S.rules,first:S.first};
   S=Object.assign(fresh(),keep);checkLogin();setSkin(1);closeOv('set');showHome();toast('ההתקדמות אופסה')};
 function fresh(){return{v:VER,mode:'car',car:{lvl:1,max:1},rnd:{n:6,d:0,seed:1},best:{},stars:{},times:{},score:0,auto:true,snd:true,vib:true,rules:true,first:'x',
-  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:50,inv:{hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0}}
+  cur:{},daily:{done:{}},coll:{1:1},skin:1,dry:0,fe:ECON.feStart,inv:{hint:ECON.hintStart,xh:ECON.xhStart,freeze:0},login:{last:null,streak:0,total:0,claimed:null},q:null,solved:0}}
 
 /* install (PWA) */
 let deferred=null;
