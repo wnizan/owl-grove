@@ -30,7 +30,7 @@ Everything is modelled in code and rendered with Blender's Python module (`pip i
 python art/owls.py  OUT/owls               # 16 owls × 5 poses: standing, eyes closed, cheering, head, head with eyes closed
 python art/icons.py OUT/icons
 python art/world.py OUT/world              # map models in daylight, the branch, cloud and leaf of the home screen
-python art/wood.py  OUT/wood               # wooden buttons, the helpers' shelf and the level slices of the map
+python art/wood.py  OUT/wood               # wooden buttons and the level slices of the map
 python art/pack.py  OUT assets             # small WebP files the game loads; adds the owl's face to two icons
 python art/backdrop.py OUT assets          # the soft forest behind the home screen
 python art/appicon.py OUT icons            # app icons

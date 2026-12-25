@@ -1,24 +1,24 @@
-"""The wooden buttons: the sign on two ropes, planks and the helpers' shelf. python art/wood.py OUT [names]"""
+"""The wooden buttons: the sign on two ropes and planks. python art/wood.py OUT [names]"""
 import sys, math
 from kit import *
 
 out = sys.argv[1]
-DARK, LIGHT = ('#b8793f', '#8c5427'), ('#d9b98a', '#c39d68')
+DARK, LIGHT, HONEY = ('#b8793f', '#8c5427'), ('#d9b98a', '#c39d68'), ('#dfa863', '#c78a45')
 
 
 def light():
     world('#eef3f6', .55); area((-3, -6.5, 5), (0, 0, 0), 2.6, 520, '#fff0d8'); area((3.4, 3, 3.6), (0, 0, 0), 2.2, 420, '#dcebff')
 
 
-def plank(name, w, h, seed, px, tone, ropes=False):
+def plank(name, w, h, seed, px, tone, ropes=False, wild=1):
     """a hand-cut board: grain along its length, edges a little uneven, corners worn"""
     W, H = w + .2, h + (.9 if ropes else .16); reset(int(px * W), int(px * H), 64); light()
     b = box((0, 0, 0), (w, .34, h), mat(tone[0], mix=tone[1], bump=.75, scale=15, stretch=(.22, 2.4, 2.4), sheen=.15, rough=.7), bevel=0)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=40); bpy.ops.object.mode_set(mode='OBJECT')
     for v in b.data.vertices:
         x, y, z = v.co
-        if abs(z) > h / 2 - .01: v.co.z += .07 * noise.noise(Vector((x * 1.1 + seed * 5, z * .7, seed)))
-        if abs(x) > w / 2 - .01: v.co.x += .10 * noise.noise(Vector((z * 2.2, seed * 3, x)))
+        if abs(z) > h / 2 - .01: v.co.z += .07 * wild * noise.noise(Vector((x * 1.1 + seed * 5, z * .7, seed)))
+        if abs(x) > w / 2 - .01: v.co.x += .10 * wild * noise.noise(Vector((z * 2.2, seed * 3, x)))
     d = b.modifiers.new('r', 'REMESH'); d.mode = 'VOXEL'; d.voxel_size = .03; d.use_smooth_shade = True
     q = b.modifiers.new('s', 'SMOOTH'); q.iterations = 9; q.factor = .6
     if ropes:
@@ -40,5 +40,5 @@ def slab(name, seed, tone, bark):
 
 
 SLABS = {'slab': (1, ('#e9cb98', '#cda468'), '#7d4e2a'), 'slab-x': (2, ('#d9694f', '#b84a36'), '#6f3322'), 'slab-l': (3, ('#cfd4ae', '#b3bb8c'), '#8b9468'), 'slab-lx': (2, ('#d9b3a0', '#c0937f'), '#94705e')}
-JOBS = {'sign': (3.6, 1.02, 1, 290, DARK, True), 'plank': (3.4, .62, 4, 260, DARK), 'side1': (1.72, .58, 2, 300, LIGHT), 'side2': (1.72, .58, 3, 300, LIGHT), 'plank-l': (3.4, .62, 7, 260, LIGHT), 'shelf': (3.0, .30, 5, 260, DARK)}
+JOBS = {'sign': (3.6, 1.02, 1, 290, DARK, True), 'plank': (3.4, .62, 4, 260, DARK), 'side1': (1.72, .58, 2, 300, LIGHT), 'side2': (1.72, .58, 3, 300, LIGHT), 'plank-l': (3.4, .62, 7, 260, LIGHT), 'help1': (2.0, .92, 11, 260, HONEY, False, .5), 'help2': (2.0, .92, 14, 260, HONEY, False, .5)}
 for n in (sys.argv[2].split(',') if len(sys.argv) > 2 else [*JOBS, *SLABS]): plank(n, *JOBS[n]) if n in JOBS else slab(n, *SLABS[n])
