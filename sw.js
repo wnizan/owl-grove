@@ -1,7 +1,7 @@
 // Offline support.
 // The page itself is fetched from the network first, so players always get the newest version when online;
 // the cached copy is used only when there is no connection. Other files (artwork, icons, fonts) are served from cache and refreshed in the background.
-const CACHE = 'owl-grove-2.4.1'; // always 'owl-grove-' + APP_VER from index.html
+const CACHE = 'owl-grove-2.4.2'; // always 'owl-grove-' + APP_VER from index.html
 // Everything the game draws with, so it works offline from the first visit (tests/version.test.mjs checks that nothing in assets/ is missing).
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const ART = [

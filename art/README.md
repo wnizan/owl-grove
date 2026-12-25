@@ -33,6 +33,7 @@ python art/world.py OUT/world              # map models in daylight, the branch,
 python art/wood.py  OUT/wood               # wooden buttons and the level slices of the map
 python art/pack.py  OUT assets             # small WebP files the game loads; adds the owl's face to two icons
 python art/backdrop.py OUT assets          # the soft forest behind the home screen
+python art/owls.py OUT/icon 1 0 1400       # the big owl for the app icon
 python art/appicon.py OUT icons            # app icons
 ```
 
