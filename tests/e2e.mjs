@@ -259,6 +259,31 @@ await scenario('results: no way around a mistake, no skipped pack, no leftovers'
   check(!e.cur && e.max === 1, 'reset clears the open board: ' + JSON.stringify(e));
 });
 
+// daily missions: only a first win moves them, and each square of a board counts once
+{
+  const solve = `for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(1500)`;
+  const seedQ = o => run(`const s=store(),d=s.login.last;Object.assign(s,{cur:{},best:{},stars:{},re:{},pp:0,rk:null,daily:{done:{}},car:{lvl:4,max:4},rnd:{n:6,d:0,seed:7},q:{d,b:false,list:['owls','combo','solve3'].map(id=>({id,p:0,c:false}))}},${JSON.stringify(o || {})});localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  const snap = `(()=>{const s=store();return{q:s.q.list.map(x=>x.p).join(),bal:[s.fe,s.score,s.pp|0,s.solved,s.inv.hint,s.inv.xh].join()}})()`;
+  for (const [name, start] of [['career', `$('h-car').click()`], ['daily', `$('h-day').click()`], ['random', `$('h-rnd').click();await sleep(300);$('rp-go').click()`]])
+    await scenario(`missions, ${name}: the first win counts, a replay changes nothing but still scores`, async () => {
+      await open(base); await seedQ(); await open(base);
+      const r = await run(`await closeGifts();${start};await sleep(1000);const a=${snap},n=solveScreen().n;${solve};const b=${snap};$('again').click();await sleep(800);if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(300)}
+        for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}const live=+$('score').textContent.replace(/\D/g,''),combo=$('combo').textContent;await sleep(1500);return{a,b,c:${snap},n,live,combo,stars:document.querySelectorAll('#stars svg').length}`);
+      check(r.a.q === '0,0,0' && r.b.q === `${r.n},1,1` && r.a.bal !== r.b.bal, 'the first win moves the missions and pays: ' + JSON.stringify(r));
+      check(r.c.q === r.b.q && r.c.bal === r.b.bal, 'a replay moves no mission and pays nothing: ' + JSON.stringify(r));
+      check(r.live > 0 && /×/.test(r.combo) && r.stars === 3, 'a replay still has points, combo and stars: ' + JSON.stringify(r));
+    });
+  await scenario('missions: starting an unsolved board over, or reloading it, counts each owl once', async () => {
+    await open(base); await seedQ(); await open(base);
+    const p = `store().q.list[0].p`;
+    const a = await run(`await closeGifts();$('h-car').click();await sleep(900);const {sol}=solveScreen();await dbl(sol[0]);await dbl(sol[1]);return ${p}`);
+    await open(base);
+    const r = await run(`await closeGifts();$('h-car').click();await sleep(900);const w=solveScreen(),free=()=>[...Array(w.n*w.n).keys()].find(k=>!w.sol.includes(k)&&!['o','a','x'].includes(v(k)));
+      const kept=${p};for(let i=0;i<3;i++){await dbl(free());await sleep(500)}await sleep(700);$('askn').click();await sleep(700);await dbl(w.sol[0]);await dbl(w.sol[1]);const same=${p};await dbl(w.sol[2]);return{kept,same,next:${p}}`);
+    check(a === 2 && r.kept === 2 && r.same === 2 && r.next === 3, `2 owls, reload, start over, the same 2, a new one: ${a}, ${JSON.stringify(r)}`);
+  });
+}
+
 await scenario('daily puzzle: solve it, streak counts, then it leaves the home screen until tomorrow', async () => {
   const r = await run(`$('g-home').click();await sleep(600);$('h-day').click();await sleep(1200);
     const view=document.body.dataset.v,cells=cellsEl().length;const {sol}=solveScreen();for(const k of sol)await dbl(k);await sleep(3800);
