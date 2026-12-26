@@ -42,12 +42,13 @@ jobs:
         with: { node-version: 24 }
       - name: Start an iPhone
         run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-          sudo safaridriver --enable
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true # these machines draw without a graphics card
-          open -a Simulator; xcrun simctl openurl "$UDID" https://example.com || true; sleep 45 # Safari's first start is slow; the driver gives up on it
+          brew install cameroncooke/axe/axe
+          xcrun simctl openurl "$UDID" https://example.com || true; sleep 45 # Safari's first start is slow
       - run: node tests/simulators/run.mjs ios "$GAME_URL" results/ios
       - uses: actions/upload-artifact@v4
         if: always()
