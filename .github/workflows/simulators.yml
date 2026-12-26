@@ -1,4 +1,5 @@
-# Plays the game of this checkout (or a published address) on an Android emulator and an iPhone simulator. Started by hand, or by a push to the branch that develops it.
+# Plays the game of this checkout (or a published address) on an Android emulator and an iPhone simulator. Started by hand, or by a push
+# to the branch that develops it when the last commit's message says [simulators]. Any other push skips it, so it sends nobody a mail.
 name: Simulators
 on:
   workflow_dispatch:
@@ -12,6 +13,7 @@ env:
   GAME_URL: ${{ inputs.url || 'local' }}
 jobs:
   android:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[simulators]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -34,9 +36,9 @@ jobs:
         if: always()
         with: { name: android, path: results }
   iphone:
-    # two kinds of Macs, because either kind can have none free for a long time
-    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
-    runs-on: ${{ matrix.mac }}
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[simulators]')
+    # either kind of Mac can have none free: GitHub then cancels the job after 15 minutes. [simulators] [intel] asks for the other kind
+    runs-on: ${{ contains(github.event.head_commit.message, '[intel]') && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -54,16 +56,16 @@ jobs:
           xcodebuild build-for-testing -quiet -project tests/simulators/ios/Finger.xcodeproj -scheme Finger -destination "id=$UDID" -derivedDataPath finger-build
           open -a Simulator; xcrun simctl openurl "$UDID" https://example.com || true; sleep 45 # Safari's first start is slow
       - name: Play in Safari
-        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}/safari"
+        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios/safari"
       - name: Play in a web view, as an app
         if: ${{ !cancelled() }}
         env: { PLAY_IN: app }
-        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}/app"
+        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios/app"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'ios-${{ matrix.mac }}', path: results }
+        with: { name: ios, path: results }
   save-android:
-    if: always() && github.ref != 'refs/heads/main'
+    if: always() && (needs.android.result == 'success' || needs.android.result == 'failure') && github.ref != 'refs/heads/main'
     needs: android
     runs-on: ubuntu-latest
     permissions:
@@ -75,9 +77,10 @@ jobs:
       - name: Keep the pictures on this branch
         run: |
           git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add simulator-results && git commit -m "Simulator results: android" && git pull --rebase && git push
+          git add simulator-results && git commit -m "Simulator results: android [skip ci]"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort || true; sleep 5; done; exit 1 # the newest pictures win
   save-iphone:
-    if: always() && github.ref != 'refs/heads/main'
+    if: always() && (needs.iphone.result == 'success' || needs.iphone.result == 'failure') && github.ref != 'refs/heads/main'
     needs: iphone
     runs-on: ubuntu-latest
     permissions:
@@ -85,8 +88,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { pattern: 'ios-*', merge-multiple: true, path: simulator-results }
+        with: { name: ios, path: simulator-results }
       - name: Keep the pictures on this branch
         run: |
           git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add simulator-results && git commit -m "Simulator results: iphone" && git pull --rebase && git push
+          git add simulator-results && git commit -m "Simulator results: iphone [skip ci]"
+          for i in 1 2 3; do git pull --rebase -X theirs && git push && exit 0; git rebase --abort || true; sleep 5; done; exit 1 # the newest pictures win

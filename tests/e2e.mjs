@@ -397,6 +397,21 @@ await scenario('tutorial: the lesson and its buttons are in sight on small scree
   check(!bad.length, 'out of sight on ' + bad.join(' | '));
 });
 
+await scenario('win screen: everything down to the small buttons is in sight on small screens, also with the lucky line', async () => {
+  const bad = [];
+  for (const [w, h] of [[375, 549], [320, 480], [360, 560], [390, 664], [412, 780]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+    await open(base, { clear: true });
+    const r = await run(`await closeGifts();$('h-car').click();await sleep(500);if(!$('tut').hidden)$('tut-skip').click();await sleep(700);Math.random=()=>0;for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(3800);
+      const out=[],W=$('win');if(W.hidden)return['no win screen'];if(!document.querySelector('.pill.lucky'))out.push('no lucky line');if(W.scrollHeight>W.clientHeight)out.push('scrolls '+W.scrollHeight);
+      for(const id of ['wt','go','again','wpath','whome']){const b=$(id).getBoundingClientRect();if(!b.height||b.top<0||b.bottom>innerHeight)out.push(id+' '+Math.round(b.top)+'-'+Math.round(b.bottom))}
+      const sg=document.querySelector('.stage').getBoundingClientRect().height;if(sg<90)out.push('tiny owl '+sg);return out`);
+    if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  check(!bad.length, 'out of sight on ' + bad.join(' | '));
+});
+
 await scenario('a long press never selects words, on any screen', async () => {
   await open(base, { clear: true });
   const r = await run(`return[...document.body.querySelectorAll('*')].filter(e=>!['SCRIPT','STYLE'].includes(e.tagName)&&getComputedStyle(e).userSelect!=='none').length`);
