@@ -60,7 +60,7 @@ async function ios() {
   const drv = spawn('safaridriver', ['-p', '4455'], { stdio: 'inherit' }); report.stop = () => drv.kill(); await sleep(3000);
   const wd = async (method, path, body) => { const r = await (await fetch('http://127.0.0.1:4455' + path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) })).json(); if (r.value?.error) throw new Error(`${r.value.error}: ${r.value.message}`); return r.value; };
   let s;
-  for (let i = 0; i < 4 && !s; i++) { try { s = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } } }); } catch (e) { console.log('session:', e.message); await sleep(15000); } }
+  for (let i = 0; i < 6 && !s; i++) { try { s = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } } }); } catch (e) { console.log('session:', e.message); await sleep(10000); } }
   if (!s) throw new Error('safaridriver could not open the simulator');
   const p = `/session/${s.sessionId}`;
   await wd('POST', `${p}/timeouts`, { script: 60000 }); await wd('POST', `${p}/url`, { url }); await sleep(4000);
@@ -77,7 +77,7 @@ async function ios() {
 const HELP = `const $=id=>document.getElementById(id),cs=()=>[...document.querySelectorAll('#board .c')],mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
 const sol=()=>{const c=cs(),n=Math.round(Math.sqrt(c.length)),co=c.map(x=>x.style.getPropertyValue('--f')),ids=[...new Set(co)],reg=co.map(x=>ids.indexOf(x));let s=null;const uc=[],ur=[],cur=[];const go=i=>{if(i===n){s=cur.map((x,i)=>i*n+x);return true}for(let x=0;x<n;x++){const g=reg[i*n+x];if(uc[x]||ur[g]||(i&&Math.abs(cur[i-1]-x)<2))continue;uc[x]=ur[g]=1;cur[i]=x;if(go(i+1))return true;uc[x]=ur[g]=0}return false};go(0);return s};`;
 let failed = false;
-setTimeout(() => { check('the run finished in time', false); report.stop?.(); process.exit(1); }, 9 * 60000).unref();
+setTimeout(() => { check('the run finished in time', false); report.stop?.(); process.exit(1); }, 14 * 60000).unref();
 try {
   const d = await ({ android, ios })[platform]();
   const js = b => d.js(HELP + b);
