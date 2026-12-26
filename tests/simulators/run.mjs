@@ -1,7 +1,7 @@
 // Plays the published game on a phone simulator with real touches, and saves pictures and a report.
 //   node tests/simulators/run.mjs android|ios <url> <out-dir>     (url "local" plays the files of this checkout)
-// Android: Chrome in the emulator, driven over the DevTools protocol (adb). iOS: Safari in the simulator, touched by AXe.
-import { execFileSync } from 'node:child_process';
+// Android: Chrome in the emulator, driven over the DevTools protocol (adb). iOS: Safari in the simulator, touched by a UI test.
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, extname, normalize, dirname } from 'node:path';
@@ -60,7 +60,7 @@ async function android() {
   };
 }
 
-// Safari 26 drops the touches of its own WebDriver (bugs.webkit.org/322937), so nothing automates Safari here: AXe touches the
+// Safari 26 drops the touches of its own WebDriver (bugs.webkit.org/322937), so nothing automates Safari here: a UI test touches the
 // simulator's glass, and a few lines added to the served page run this script's questions and send the answers to port 8081.
 async function ios() {
   if (!server) throw new Error('on iPhone only the files of a checkout can be played (url "local")');
@@ -72,31 +72,29 @@ async function ios() {
   await new Promise(r => line.listen(8081, '127.0.0.1', r));
   const js = async (body, ms = 40000) => { const id = ++n, r = await new Promise((ok, no) => { const t = setTimeout(() => { answers.delete(id); no(new Error('no answer from the page to: ' + body.slice(-120))); }, ms);
     answers.set(id, m => { clearTimeout(t); ok(m); }); asks.push({ id, body }); waiting?.(); }); if (r.e) throw new Error(r.e); return r.v; };
-  const axe = (...a) => sh('axe', ...a, '--udid', udid);
+  // the finger: a UI test (tests/simulators/ios) that asks here what to touch next
+  let hand = null, felt = null, ready; const up = new Promise(r => ready = r), log = [];
+  const finger = createServer((q, a) => { let t = ''; q.on('data', d => t += d); q.on('end', () => { if (t === 'ready') ready(); if (t === 'done') felt?.();
+    const say = m => { hand = null; clearTimeout(timer); a.end(JSON.stringify(m)); }, timer = setTimeout(say, 15000, { idle: 1 }); hand = say; }); });
+  await new Promise(r => finger.listen(8082, '127.0.0.1', r));
+  const test = spawn('xcodebuild', ['test-without-building', '-project', 'tests/simulators/ios/Finger.xcodeproj', '-scheme', 'Finger', '-destination', `id=${udid}`, '-derivedDataPath', 'finger-build']);
+  for (const o of [test.stdout, test.stderr]) o.on('data', d => { log.push(String(d)); if (log.length > 60) log.shift(); });
+  report.stop = () => { hand?.({ stop: 1 }); test.kill(); };
+  const late = async (p, ms, what) => { let t; try { return await Promise.race([p, new Promise((_, no) => { t = setTimeout(() => { console.log(log.join('').slice(-3000)); no(new Error(what)); }, ms); })]); } finally { clearTimeout(t); } };
+  const poke = async m => { for (let i = 0; i < 400 && !hand; i++) await sleep(50); if (!hand) throw new Error('the finger is away'); const f = new Promise(r => felt = r); hand(m); await late(f, 60000, 'the finger did not come back'); };
+  await late(up, 300000, 'the finger did not start');
   sh('xcrun', 'simctl', 'openurl', udid, url);
   await js('return 1', 90000); await sleep(5000);
   // where the page starts on the glass: the page swallows these first touches and says where it felt them
   await js(`window.__cal=null;window.__swallow=e=>{if(e.type==='pointerdown')__cal=[e.clientX,e.clientY];e.stopImmediatePropagation();e.preventDefault()};for(const t of ['pointerdown','pointerup','click'])addEventListener(t,__swallow,true)`);
-  try { console.log(axe('doctor').toString().slice(0, 3000)); } catch (e) { console.log(String(e).slice(0, 600)); }
-  const P = (x, y) => `-x ${x} -y ${y}`.split(' '), again = (k, f) => Array.from({ length: k }, f);
-  const ways = { // which way of touching works depends on the Xcode of the machine
-    tap: (x, y, k, hold) => axe('tap', ...P(x, y), ...(k > 1 ? ['--count', String(k)] : []), ...(hold ? ['--hold', String(hold)] : [])),
-    physical: (x, y, k, hold) => axe('tap', ...P(x, y), '--tap-style', 'physical', ...(k > 1 ? ['--count', String(k)] : []), ...(hold ? ['--hold', String(hold)] : [])),
-    touch: (x, y, k, hold) => axe('batch', ...again(k, () => ['--step', `touch -x ${x} -y ${y} --down --up --delay ${hold || 0.04}`]).flat()),
-    swipe: (x, y, k) => axe('batch', ...again(k, () => ['--step', `swipe --start-x ${x} --start-y ${y} --end-x ${x + 1} --end-y ${y} --duration 0.05`]).flat()),
-  };
-  let cal = null, way = null;
-  for (let i = 0; i < 3 && !cal; i++) for (const w in ways) { if (cal) break; try { ways[w](150, 200, 1); await sleep(2000); cal = await js('return __cal'); if (cal) way = w; } catch (e) { console.log(w + ':', String(e.stderr || e).trim().slice(0, 300)); await sleep(3000); } }
-  report.way = way;
+  let cal = null; for (let i = 0; i < 6 && !cal; i++) { await poke({ x: 150, y: 200 }); await sleep(1500); cal = await js('return __cal'); }
   await js(`for(const t of ['pointerdown','pointerup','click'])removeEventListener(t,__swallow,true)`);
   if (!cal) { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/no-touch.png`); throw new Error('the page felt no touch'); }
   const dx = 150 - cal[0], dy = 200 - cal[1]; report.offset = [dx, dy];
-  const go = async (x, y, k, hold) => { for (let i = 0; ; i++) try { return ways[way](Math.round(x + dx), Math.round(y + dy), k, hold); } // now and then AXe refuses and sends nothing: ask again
-    catch (e) { if (i > 7 || !/No input was sent/.test(String(e.stderr || e))) throw e; report.refused = (report.refused || 0) + 1; await sleep(1500); } };
   return {
     js, slow: true,
-    touch: async (x, y, times = 1) => { await go(x, y, times); },
-    hold: async (x, y) => { await go(x, y, 1, 1.5); },
+    touch: async (x, y, times = 1) => { await poke({ x: x + dx, y: y + dy, times }); },
+    hold: async (x, y) => { await poke({ x: x + dx, y: y + dy, hold: 1.5 }); },
     shot: k => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${k}.png`); },
     offline: unplug, reload: async () => { await js(`setTimeout(()=>location.reload(),300)`); await sleep(7000); },
     info: () => Object.entries(JSON.parse(sh('xcrun', 'simctl', 'list', 'devices', '-j')).devices).flatMap(([r, l]) => l.filter(x => x.udid === udid).map(x => x.name + ', ' + r.split('.').pop())).join(),
