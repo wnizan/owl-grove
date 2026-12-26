@@ -13,7 +13,7 @@ const ASK = `<script>window.__err=[];addEventListener('error',e=>__err.push(e.me
 if (where === 'local') {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..'), T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
   server = createServer((q, a) => { const f = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^([/\\]|\.\.)+/, '') || 'index.html';
-    if (f === 'plain.html') return a.writeHead(200, { 'content-type': T['.html'] }).end(`<meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0;background:#8cf;height:400px;touch-action:none'><p>plain</p><script>window.__p=[];for(const t of ['touchstart','touchend','pointerdown','pointerup','click','dblclick'])addEventListener(t,e=>{__p.push([t,Math.round(e.timeStamp)]);if(t.startsWith('touch'))e.preventDefault()},{passive:false})</script>${ASK}</body>`); // PROBE
+    if (f === 'plain.html') return a.writeHead(200, { 'content-type': T['.html'] }).end(`<meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0;height:400px;background:#8cf;touch-action:none'><script>window.__p=[];addEventListener('pointerdown',e=>__p.push(e.timeStamp));for(const t of ['touchstart','touchend'])addEventListener(t,e=>e.preventDefault(),{passive:false})</script>${ASK}</body>`);
     try { let b = readFileSync(join(root, f)); if (f === 'index.html' && platform === 'ios') b = b.toString().replace('</body>', () => ASK + '</body>'); a.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' }).end(b); } catch { a.writeHead(404).end(); } });
   await new Promise(r => server.listen(8080, '127.0.0.1', r)); url = 'http://localhost:8080/';
 }
@@ -115,10 +115,15 @@ try {
   const d = await ({ android, ios })[platform]();
   const js = b => d.js(HELP + b);
   if (platform === 'ios') pageEvents = () => js(`return window.__ev`);
-  const tapOn = async (sel, times) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)});return e&&e.getClientRects().length?mid(e):null`); if (!p) return false; await d.touch(p[0], p[1], times); await sleep(d.slow ? 2000 : 700); return true; };
-  // PROBE
-  const twice = async (name, x, y) => { for (const how of ['glass', .05, .1, .15, .2, .3, 'glass']) for (let i = 0; i < 2; i++) { await d.js('__p.length=0'); await d.touch(x, y, 2, how); await sleep(1500); console.log('PROBE', name, how, await d.js(`const t0=__p[0]?.[1];return visualViewport.scale+' '+__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')`)); } };
-  if (platform === 'ios') { await d.js(`setTimeout(()=>location.href='/plain.html',200)`); await sleep(5000); await twice('plain page', 185, 245); d.shot('0-plain'); await d.js(`setTimeout(()=>location.href='/',200)`); await sleep(7000); }
+  const tapOn = async (sel, times) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)});return e&&e.getClientRects().length?mid(e):null`); if (!p) return false; await d.touch(p[0], p[1], times, twice); await sleep(d.slow ? 2000 : 700); return true; };
+  // Which double tap reaches a page here? Tried on an empty page, so the answer has nothing to do with the game. (Safari in the simulator
+  // gets only the first touch of doubleTap(), a web view gets both. Two separate touches arrive in Safari, if the machine is quick enough.)
+  let twice = true;
+  if (platform === 'ios') {
+    twice = null; await d.js(`setTimeout(()=>location.href='/plain.html',200)`); await sleep(5000);
+    for (const how of ['double', 'separate']) { const apart = []; for (let i = 0; i < 4; i++) { await d.js('__p.length=0'); await d.touch(185, 245, 2, how); await sleep(1500); apart.push(await d.js('return __p.length>1?Math.round(__p[1]-__p[0]):null')); }
+      console.log('two touches on an empty page,', how + ':', apart.map(x => x === null ? 'one arrived' : x + ' ms apart').join(', ')); if (!twice && apart.every(x => x !== null && x < 330)) twice = how; }
+    await d.touch(185, 245); await sleep(1000); await d.js(`setTimeout(()=>location.href='/',200)`); await sleep(7000); report.doubleTap = twice; }
   if (platform === 'ios') await js(`window.__ev=[];for(const t of ['pointerdown','pointerup','pointercancel','click'])addEventListener(t,e=>__ev.push(t+' '+Math.round(e.timeStamp)+' '+(e.target.id||e.target.dataset?.i||e.target.tagName)),true)`);
   report.device = d.info();
   await sleep(2500);
@@ -132,10 +137,11 @@ try {
     check('a long press selects no words', await js(`return !String(getSelection())&&document.body.dataset.v==='home'&&$('tut').hidden`)); }
   await tapOn('#h-car'); check('the tutorial opens', await js(`return !$('tut').hidden`)); d.shot('3-tutorial');
   check('the tutorial buttons are in sight', await js(`return $('tut-skip').getBoundingClientRect().bottom<=innerHeight`));
-  const cells = await js(`return[...document.querySelectorAll('#tut-b .c.tf')].map(c=>c.dataset.i)`); let seated = false;
-  for (const k of cells) if (!seated) { await tapOn(`#tut-b .c[data-i="${k}"]`, 2); seated = await js(`return !$('tut-go').hidden`); }
-  check('a double tap seats the owl in the tutorial', seated);
-  check('a double tap in the tutorial does not enlarge the page', await js(`return visualViewport.scale`) === 1); d.shot('3b-tutorial');
+  if (twice) {
+    const cells = await js(`return[...document.querySelectorAll('#tut-b .c.tf')].map(c=>c.dataset.i)`); let seated = false;
+    for (const k of cells) if (!seated) { await tapOn(`#tut-b .c[data-i="${k}"]`, 2); seated = await js(`return !$('tut-go').hidden`); }
+    check('a double tap seats the owl in the tutorial', seated);
+    check('a double tap in the tutorial does not enlarge the page', await js(`return visualViewport.scale`) === 1); d.shot('3b-tutorial'); }
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
   check('level 1 opens and the board fits the screen', b.view === 'game' && b.n === 25 && b.fits, b);
@@ -147,17 +153,20 @@ try {
   await tapOn(cell(first)); check('another tap erases it', await js(`return cs()[${first}].dataset.v`) !== 'x');
   await tapOn('#hintx'); check('the "mark ×" card opens', await js(`return !$('hxc').hidden`)); d.shot('5-hint');
   if (d.back) { d.back(); await sleep(900); check('the phone back button closes only the card', await js(`return $('hxc').hidden&&document.body.dataset.v==='game'`)); } else await tapOn('#hxno');
-  const s = await js(`return sol()`);
-  const lost = []; const seat = async k => { for (let i = 0; i < 3; i++) { await tapOn(cell(k), 2); if (await js(`return cs()[${k}].dataset.v`) === 'o') return; lost.push(k); } };
-  await tapOn(cell(s[0]), 2); check('a double tap places an owl', await js(`return cs()[${s[0]}].dataset.v`) === 'o');
-  d.shot('6-first-owl');
-  for (const k of s.slice(1)) await seat(k);
-  check('every double tap was understood the first time', !lost.length, { lost });
-  check('no accidental page zoom', await js(`return visualViewport.scale`) === 1);
-  const won = Date.now(); await sleep(4500); const w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight,at:[mid($('go'))[1],innerHeight,$('win').scrollTop,$('win').scrollHeight,scrollY]}`);
-  d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w);
-  if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');
-  check('leaving the win screen goes home, to level 2', await js(`return document.body.dataset.v==='home'&&/2/.test($('hc-t').textContent)`));
+  let won = 0;
+  if (twice) {
+    const s = await js(`return sol()`);
+    const lost = []; const seat = async k => { for (let i = 0; i < 3; i++) { await tapOn(cell(k), 2); if (await js(`return cs()[${k}].dataset.v`) === 'o') return; lost.push(k); } };
+    await tapOn(cell(s[0]), 2); check('a double tap places an owl', await js(`return cs()[${s[0]}].dataset.v`) === 'o');
+    d.shot('6-first-owl');
+    for (const k of s.slice(1)) await seat(k);
+    check('every double tap was understood the first time', !lost.length, { lost });
+    check('no accidental page zoom', await js(`return visualViewport.scale`) === 1);
+    won = Date.now(); await sleep(4500); let w; for (let i = 0; i < 6 && !w?.go; i++) { if (i) await sleep(1500); w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`); } // the button slides in
+    d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w);
+    if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');
+    check('leaving the win screen goes home, to level 2', await js(`return document.body.dataset.v==='home'&&/2/.test($('hc-t').textContent)`));
+  } else { console.log('– no double taps here, so the level is not solved in this run'); await tapOn('#g-home'); check('back from the level goes home', await js(`return document.body.dataset.v==='home'`)); }
   await tapOn('#h-path'); await sleep(1500); d.shot('8-map'); check('the map opens', await js(`return !$('pathv').hidden`)); if (d.back) d.back(); else await tapOn('#pback'); await sleep(900);
   await tapOn('#h-alb'); await sleep(1200); d.shot('9-collection'); check('the collection opens', await js(`return !$('album').hidden`)); if (d.back) d.back(); else await tapOn('#aback'); await sleep(900);
   check('and closes back to the home screen', await js(`return $('album').hidden&&$('pathv').hidden&&document.body.dataset.v==='home'`));
@@ -170,7 +179,7 @@ try {
     // take it along), and then the last minute is lost whatever the game does. So: let the save reach the disk first.
     if (platform === 'android') await sleep(Math.max(0, 70000 - (Date.now() - won)));
     await d.offline(true); await d.reload();
-    const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && /2/.test(o.level), o); if (platform === 'android') await d.offline(false);
+    const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent,gift:$('login').hidden}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && o.gift && (!won || /2/.test(o.level)), o); if (platform === 'android') await d.offline(false);
   }
   if (platform === 'ios') { const e = await js('return window.__err'); if (e.length) report.errors = e; }
   check('no errors in the page', !report.errors, report.errors);

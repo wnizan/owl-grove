@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
 @interface TwoTaps : NSObject
-+ (void)at:(CGPoint)p gap:(double)gap;
+// two separate touches, the second as soon as the first is over
++ (void)at:(CGPoint)p;
 @end

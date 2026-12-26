@@ -29,14 +29,7 @@ final class Finger: XCTestCase {
             said = "waiting"
             guard let x = m["x"] as? Double, let y = m["y"] as? Double else { continue }
             let p = glass.withOffset(CGVector(dx: x, dy: y))
-            if let hold = m["hold"] as? Double { p.press(forDuration: hold) } else if m["times"] as? Double == 2 {
-                if let gap = m["how"] as? Double { TwoTaps.at(CGPoint(x: x, y: y), gap: gap); said = "done"; continue } // PROBE
-                switch m["how"] as? String {
-                case "app": app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)).doubleTap()
-                case "web": let w = app.webViews.firstMatch; w.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x - w.frame.minX, dy: y - w.frame.minY)).doubleTap()
-                default: p.doubleTap()
-                }
-            } else { p.tap() }
+            if let hold = m["hold"] as? Double { p.press(forDuration: hold) } else if m["times"] as? Double == 2, m["how"] as? String == "separate" { TwoTaps.at(CGPoint(x: x, y: y)) } else if m["times"] as? Double == 2 { p.doubleTap() } else { p.tap() }
             said = "done"
         }
     }
