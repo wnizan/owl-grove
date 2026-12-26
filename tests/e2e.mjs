@@ -382,6 +382,21 @@ await scenario('the owl above the board never covers the rules, on any phone hei
   check(seen >= 4, 'the owl is still there on ordinary phones: ' + seen);
 });
 
+await scenario('tutorial: the lesson and its buttons are in sight on small screens too', async () => {
+  const bad = [];
+  for (const [w, h] of [[375, 549], [320, 454], [320, 568], [360, 560], [390, 664], [667, 331]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+    await open(base, { clear: true });
+    const r = await run(`const out=[],see=id=>{const b=$(id).getBoundingClientRect();if(!b.height||b.top<0||b.bottom>innerHeight)out.push(id+' '+Math.round(b.top)+'-'+Math.round(b.bottom))};
+      await closeGifts();$('h-car').click();await sleep(700);see('tut-t');see('tut-skip');
+      for(const c of document.querySelectorAll('#tut-b .c.tf')){c.click();c.click();if(!$('tut-go').hidden)break}
+      await sleep(100);see('tut-t');see('tut-fb');see('tut-go');see('tut-skip');return out`);
+    if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  check(!bad.length, 'out of sight on ' + bad.join(' | '));
+});
+
 await scenario('a long press never selects words, on any screen', async () => {
   await open(base, { clear: true });
   const r = await run(`return[...document.body.querySelectorAll('*')].filter(e=>!['SCRIPT','STYLE'].includes(e.tagName)&&getComputedStyle(e).userSelect!=='none').length`);
