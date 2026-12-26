@@ -18,9 +18,10 @@ if (where === 'local') {
 const unplug = async () => { if (server) { server.closeAllConnections(); await new Promise(r => server.close(r)); } };
 mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const sh = (cmd, ...args) => execFileSync(cmd, args, { maxBuffer: 1 << 26 });
+const sh = (cmd, ...args) => execFileSync(cmd, args, { maxBuffer: 1 << 26, timeout: 60000 });
 const report = { platform, url, checks: [] };
-const check = (name, ok, info) => { report.checks.push({ name, ok: !!ok, info }); console.log(ok ? '✔' : '✖', name, info === undefined ? '' : JSON.stringify(info)); };
+const save = () => writeFileSync(`${out}/report.json`, JSON.stringify({ ...report, stop: undefined }, null, 1));
+const check = (name, ok, info) => { report.checks.push({ name, ok: !!ok, info }); save(); console.log(ok ? '✔' : '✖', name, info === undefined ? '' : JSON.stringify(info)); };
 
 async function android() {
   const adb = (...a) => sh('adb', ...a);
@@ -76,6 +77,7 @@ async function ios() {
 const HELP = `const $=id=>document.getElementById(id),cs=()=>[...document.querySelectorAll('#board .c')],mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
 const sol=()=>{const c=cs(),n=Math.round(Math.sqrt(c.length)),co=c.map(x=>x.style.getPropertyValue('--f')),ids=[...new Set(co)],reg=co.map(x=>ids.indexOf(x));let s=null;const uc=[],ur=[],cur=[];const go=i=>{if(i===n){s=cur.map((x,i)=>i*n+x);return true}for(let x=0;x<n;x++){const g=reg[i*n+x];if(uc[x]||ur[g]||(i&&Math.abs(cur[i-1]-x)<2))continue;uc[x]=ur[g]=1;cur[i]=x;if(go(i+1))return true;uc[x]=ur[g]=0}return false};go(0);return s};`;
 let failed = false;
+setTimeout(() => { check('the run finished in time', false); report.stop?.(); process.exit(1); }, 9 * 60000).unref();
 try {
   const d = await ({ android, ios })[platform]();
   const js = b => d.js(HELP + b);
@@ -117,6 +119,7 @@ try {
   if (platform === 'ios' && !server) report.note = 'offline was not tried';
   else if (await js(`return !navigator.serviceWorker`)) report.note = 'this browser session has no offline storage';
   else {
+    if (server) await js(`await navigator.serviceWorker.register('sw.js')`); // the game itself does this only on its https address
     const k = await js(`return Promise.race([navigator.serviceWorker.ready.then(async()=>(await caches.keys()).join()),new Promise(r=>setTimeout(r,15000,''))])`); check('offline copy is ready', /owl-grove/.test(k), k);
     await d.offline(true); await d.reload();
     const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && /2/.test(o.level), o); if (platform === 'android') await d.offline(false);
@@ -126,5 +129,5 @@ try {
 if (server) report.url = 'the files of this checkout';
 report.stop?.(); delete report.stop;
 failed = report.checks.some(c => !c.ok);
-writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
+save();
 process.exit(failed ? 1 : 0);
