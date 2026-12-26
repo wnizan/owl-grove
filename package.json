@@ -1,6 +1,6 @@
 {
   "name": "owl-grove",
-  "version": "2.4.5",
+  "version": "2.4.6",
   "private": true,
   "license": "UNLICENSED",
   "description": "הינשוף · חידות היגיון (The Owl - Logic Puzzles): a logic puzzle game. The game itself is index.html; this file only holds the test commands.",

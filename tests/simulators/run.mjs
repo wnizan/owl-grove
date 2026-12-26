@@ -1,7 +1,7 @@
 // Plays the published game on a phone simulator with real touches, and saves pictures and a report.
 //   node tests/simulators/run.mjs android|ios <url> <out-dir>     (url "local" plays the files of this checkout)
-// Android: Chrome in the emulator, driven over the DevTools protocol (adb). iOS: Safari in the simulator, driven by safaridriver.
-import { execFileSync, spawn } from 'node:child_process';
+// Android: Chrome in the emulator, driven over the DevTools protocol (adb). iOS: Safari in the simulator, touched by AXe.
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, extname, normalize, dirname } from 'node:path';
@@ -9,10 +9,11 @@ import { fileURLToPath } from 'node:url';
 
 const [, , platform, where, out] = process.argv;
 let url = where, server = null;
+const ASK = `<script>window.__err=[];addEventListener('error',e=>__err.push(e.message));addEventListener('unhandledrejection',e=>__err.push(String(e.reason)));(async()=>{const F=(async()=>{}).constructor;for(;;)try{const m=await(await fetch('http://localhost:8081/ask',{method:'POST'})).json();if(!m)continue;let o;try{o={v:await F(m.body)()}}catch(e){o={e:String(e)}}await fetch('http://localhost:8081/',{method:'POST',body:JSON.stringify({id:m.id,...o})})}catch(e){await new Promise(r=>setTimeout(r,500))}})()</script>`;
 if (where === 'local') {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..'), T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
   server = createServer((q, a) => { const f = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^([/\\]|\.\.)+/, '') || 'index.html';
-    try { const b = readFileSync(join(root, f)); a.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' }).end(b); } catch { a.writeHead(404).end(); } });
+    try { let b = readFileSync(join(root, f)); if (f === 'index.html' && platform === 'ios') b = b.toString().replace('</body>', () => ASK + '</body>'); a.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' }).end(b); } catch { a.writeHead(404).end(); } });
   await new Promise(r => server.listen(8080, '127.0.0.1', r)); url = 'http://localhost:8080/';
 }
 const unplug = async () => { if (server) { server.closeAllConnections(); await new Promise(r => server.close(r)); } };
@@ -30,17 +31,19 @@ async function android() {
   adb('shell', `echo "chrome --disable-fre --no-default-browser-check --no-first-run --remote-allow-origins=*" > /data/local/tmp/chrome-command-line`);
   if (server) adb('reverse', 'tcp:8080', 'tcp:8080');
   const launch = () => { try { adb('shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main', '-a', 'android.intent.action.VIEW', '-d', url); } catch (e) { console.log(String(e)); } };
+  const why = () => adb('logcat', '-d', '-b', 'all').toString().split('\n').filter(l => /chrome/i.test(l) && /kill|died|crash|force.?stop|fatal|signal|lowmem|replac|install/i.test(l)).slice(-25).join('\n').slice(0, 5000);
   launch();
   adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote');
   let page;
   for (let i = 0; i < 150 && !page; i++) { try { page = (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t => t.type === 'page' && t.url.startsWith(url)); } catch {} if (!page) { await sleep(1000); if (i % 25 === 24) launch(); } } // a phone that has just started may drop the first one
-  if (!page) { writeFileSync(`${out}/no-page.png`, adb('exec-out', 'screencap', '-p')); throw new Error('Chrome did not open the game'); }
+  if (!page) { console.log(why()); writeFileSync(`${out}/no-page.png`, adb('exec-out', 'screencap', '-p')); throw new Error('Chrome did not open the game'); }
   let ws, id = 0; const wait = new Map();
   const connect = async () => { ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
     ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); }
       if (m.method === 'Runtime.exceptionThrown') (report.errors ||= []).push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); }; };
   await connect();
-  const find = async () => (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t => t.type === 'page' && t.url.startsWith(url));
+  let seen; const find = async () => { for (let i = 0; i < 20; i++) { // switching the network off can cut adb's line for a moment
+    try { adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote'); const l = await (await fetch('http://127.0.0.1:9222/json/list')).json(); seen = l.map(t => t.type + ' ' + t.url).join(', '); const t = l.find(t => t.type === 'page' && t.url.startsWith(url)); if (t) return t; } catch (e) { seen = String(e.cause || e); } await sleep(1000); } };
   const cdp = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   await cdp('Runtime.enable');
   return {
@@ -50,47 +53,76 @@ async function android() {
     shot: n => writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')),
     back: () => adb('shell', 'input', 'keyevent', '4'),
     offline: async on => { if (on) await unplug(); adb('shell', 'svc', 'wifi', on ? 'disable' : 'enable'); adb('shell', 'svc', 'data', on ? 'disable' : 'enable'); await sleep(4000); },
-    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) throw new Error('the page did not come back'); await connect(); await cdp('Runtime.enable'); },
+    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) { // the whole browser went away: say why, and open the game again as a player would
+      writeFileSync(`${out}/10-lost.png`, adb('exec-out', 'screencap', '-p')); console.log(why()); launch(); page = await find(); }
+      if (!page) throw new Error('the page did not come back; Chrome shows: ' + seen); await connect(); await cdp('Runtime.enable'); },
     info: () => adb('shell', 'getprop', 'ro.build.version.release').toString().trim(),
   };
 }
 
+// Safari 26 drops the touches of its own WebDriver (bugs.webkit.org/322937), so nothing automates Safari here: AXe touches the
+// simulator's glass, and a few lines added to the served page run this script's questions and send the answers to port 8081.
 async function ios() {
-  const udid = process.env.SIM_UDID;
-  const drv = spawn('safaridriver', ['-p', '4455'], { stdio: 'inherit' }); report.stop = () => drv.kill(); await sleep(3000);
-  const wd = async (method, path, body) => { const r = await (await fetch('http://127.0.0.1:4455' + path, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) })).json(); if (r.value?.error) throw new Error(`${r.value.error}: ${r.value.message}`); return r.value; };
-  let s;
-  for (let i = 0; i < 6 && !s; i++) { try { s = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid } } }); } catch (e) { console.log('session:', e.message); await sleep(10000); } }
-  if (!s) throw new Error('safaridriver could not open the simulator');
-  const p = `/session/${s.sessionId}`;
-  await wd('POST', `${p}/timeouts`, { script: 60000 }); await wd('POST', `${p}/url`, { url }); await sleep(4000);
+  if (!server) throw new Error('on iPhone only the files of a checkout can be played (url "local")');
+  const udid = process.env.SIM_UDID, asks = [], answers = new Map(); let n = 0, waiting = null;
+  const line = createServer((q, a) => { a.setHeader('access-control-allow-origin', '*');
+    if (q.url !== '/ask') { let t = ''; q.on('data', d => t += d); q.on('end', () => { a.end(); const m = JSON.parse(t); answers.get(m.id)?.(m); answers.delete(m.id); }); return; }
+    const give = () => { waiting = null; clearTimeout(timer); a.end(JSON.stringify(asks.shift() || null)); }, timer = setTimeout(give, 5000);
+    waiting = give; if (asks.length) give(); });
+  await new Promise(r => line.listen(8081, '127.0.0.1', r));
+  const js = async (body, ms = 40000) => { const id = ++n, r = await new Promise((ok, no) => { const t = setTimeout(() => { answers.delete(id); no(new Error('no answer from the page to: ' + body.slice(-120))); }, ms);
+    answers.set(id, m => { clearTimeout(t); ok(m); }); asks.push({ id, body }); waiting?.(); }); if (r.e) throw new Error(r.e); return r.v; };
+  const axe = (...a) => sh('axe', ...a, '--udid', udid);
+  sh('xcrun', 'simctl', 'openurl', udid, url);
+  await js('return 1', 90000); await sleep(5000);
+  // where the page starts on the glass: the page swallows these first touches and says where it felt them
+  await js(`window.__cal=null;window.__swallow=e=>{if(e.type==='pointerdown')__cal=[e.clientX,e.clientY];e.stopImmediatePropagation();e.preventDefault()};for(const t of ['pointerdown','pointerup','click'])addEventListener(t,__swallow,true)`);
+  try { console.log(axe('doctor').toString().slice(0, 3000)); } catch (e) { console.log(String(e).slice(0, 600)); }
+  const P = (x, y) => `-x ${x} -y ${y}`.split(' '), again = (k, f) => Array.from({ length: k }, f);
+  const ways = { // which way of touching works depends on the Xcode of the machine
+    tap: (x, y, k, hold) => axe('tap', ...P(x, y), ...(k > 1 ? ['--count', String(k)] : []), ...(hold ? ['--hold', String(hold)] : [])),
+    physical: (x, y, k, hold) => axe('tap', ...P(x, y), '--tap-style', 'physical', ...(k > 1 ? ['--count', String(k)] : []), ...(hold ? ['--hold', String(hold)] : [])),
+    touch: (x, y, k, hold) => axe('batch', ...again(k, () => ['--step', `touch -x ${x} -y ${y} --down --up --delay ${hold || 0.04}`]).flat()),
+    swipe: (x, y, k) => axe('batch', ...again(k, () => ['--step', `swipe --start-x ${x} --start-y ${y} --end-x ${x + 1} --end-y ${y} --duration 0.05`]).flat()),
+  };
+  let cal = null, way = null;
+  for (let i = 0; i < 3 && !cal; i++) for (const w in ways) { if (cal) break; try { ways[w](150, 200, 1); await sleep(2000); cal = await js('return __cal'); if (cal) way = w; } catch (e) { console.log(w + ':', String(e.stderr || e).trim().slice(0, 300)); await sleep(3000); } }
+  report.way = way;
+  await js(`for(const t of ['pointerdown','pointerup','click'])removeEventListener(t,__swallow,true)`);
+  if (!cal) { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/no-touch.png`); throw new Error('the page felt no touch'); }
+  const dx = 150 - cal[0], dy = 200 - cal[1]; report.offset = [dx, dy];
+  const go = async (x, y, k, hold) => { for (let i = 0; ; i++) try { return ways[way](Math.round(x + dx), Math.round(y + dy), k, hold); } // now and then AXe refuses and sends nothing: ask again
+    catch (e) { if (i > 7 || !/No input was sent/.test(String(e.stderr || e))) throw e; report.refused = (report.refused || 0) + 1; await sleep(1500); } };
   return {
-    js: async body => { const r = await wd('POST', `${p}/execute/async`, { script: `const cb=arguments[arguments.length-1];(async()=>{${body}})().then(v=>cb({v}),e=>cb({e:String(e)}))`, args: [] }); if (r.e) throw new Error(r.e); return r.v; },
-    touch: async (x, y, times = 1) => { const actions = [{ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }]; for (let i = 0; i < times; i++) actions.push({ type: 'pointerDown', button: 0 }, { type: 'pause', duration: 30 }, { type: 'pointerUp', button: 0 }, { type: 'pause', duration: 60 });
-      await wd('POST', `${p}/actions`, { actions: [{ type: 'pointer', id: 'f1', parameters: { pointerType: 'touch' }, actions }] }); },
-    shot: n => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${n}.png`); },
-    offline: unplug, reload: async () => { await wd('POST', `${p}/refresh`, {}); await sleep(5000); },
-    info: () => `${s.capabilities['safari:deviceName'] || ''} ${s.capabilities['safari:platformVersion'] || s.capabilities.browserVersion}`,
+    js, slow: true,
+    touch: async (x, y, times = 1) => { await go(x, y, times); },
+    hold: async (x, y) => { await go(x, y, 1, 1.5); },
+    shot: k => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${k}.png`); },
+    offline: unplug, reload: async () => { await js(`setTimeout(()=>location.reload(),300)`); await sleep(7000); },
+    info: () => Object.entries(JSON.parse(sh('xcrun', 'simctl', 'list', 'devices', '-j')).devices).flatMap(([r, l]) => l.filter(x => x.udid === udid).map(x => x.name + ', ' + r.split('.').pop())).join(),
   };
 }
 
 const HELP = `const $=id=>document.getElementById(id),cs=()=>[...document.querySelectorAll('#board .c')],mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
 const sol=()=>{const c=cs(),n=Math.round(Math.sqrt(c.length)),co=c.map(x=>x.style.getPropertyValue('--f')),ids=[...new Set(co)],reg=co.map(x=>ids.indexOf(x));let s=null;const uc=[],ur=[],cur=[];const go=i=>{if(i===n){s=cur.map((x,i)=>i*n+x);return true}for(let x=0;x<n;x++){const g=reg[i*n+x];if(uc[x]||ur[g]||(i&&Math.abs(cur[i-1]-x)<2))continue;uc[x]=ur[g]=1;cur[i]=x;if(go(i+1))return true;uc[x]=ur[g]=0}return false};go(0);return s};`;
-let failed = false;
+let failed = false, pageEvents = null;
 setTimeout(() => { check('the run finished in time', false); report.stop?.(); process.exit(1); }, 14 * 60000).unref();
 try {
   const d = await ({ android, ios })[platform]();
   const js = b => d.js(HELP + b);
-  const tapOn = async (sel, times) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)});return e&&e.getClientRects().length?mid(e):null`); if (!p) return false; await d.touch(p[0], p[1], times); await sleep(700); return true; };
-  if (platform === 'ios') { d.shot('0-as-opened'); await d.touch(150, 60); await sleep(1500); await d.touch(150, 60); await sleep(1500); } // closes Safari's own tip
+  if (platform === 'ios') pageEvents = () => js(`return window.__ev`);
+  const tapOn = async (sel, times) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)});return e&&e.getClientRects().length?mid(e):null`); if (!p) return false; await d.touch(p[0], p[1], times); await sleep(d.slow ? 2000 : 700); return true; };
+  if (platform === 'ios') await js(`window.__ev=[];for(const t of ['pointerdown','pointerup','pointercancel','click'])addEventListener(t,e=>__ev.push(t+' '+Math.round(e.timeStamp)+' '+(e.target.id||e.target.dataset?.i||e.target.tagName)),true)`);
   report.device = d.info();
   await sleep(2500);
   const a = await js(`await document.fonts.ready;const s=document.querySelector('script:last-of-type').textContent;return{ver:(document.documentElement.innerHTML.match(/APP_VER='([^']+)/)||[])[1],view:document.body.dataset.v,font:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).join(),size:[innerWidth,innerHeight,devicePixelRatio],wide:document.documentElement.scrollWidth<=innerWidth+1,ua:navigator.userAgent}`);
   check('the game opens on the home screen', a.view === 'home', a); check('the font loads', /Fredoka/.test(a.font)); check('no sideways scroll', a.wide);
   d.shot('1-first-start');
-  if (await js(`return !$('login').hidden`)) await tapOn('#lgget'); await sleep(1500);
+  if (await js(`return !$('login').hidden`)) await tapOn('#lgget'); await sleep(d.slow ? 4000 : 1500);
   check('the daily gift is taken by touch', await js(`return $('login').hidden`));
   d.shot('2-home');
+  if (d.hold) { const h = await js(`return mid(document.querySelector('h1')||$('h-car'))`); await d.hold(h[0], h[1]); await sleep(1000); d.shot('2b-long-press');
+    check('a long press selects no words', await js(`return !String(getSelection())&&document.body.dataset.v==='home'&&$('tut').hidden`)); }
   await tapOn('#h-car'); check('the tutorial opens', await js(`return !$('tut').hidden`)); d.shot('3-tutorial');
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
@@ -124,9 +156,11 @@ try {
     await d.offline(true); await d.reload();
     const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && /2/.test(o.level), o); if (platform === 'android') await d.offline(false);
   }
+  if (platform === 'ios') { const e = await js('return __err'); if (e.length) report.errors = e; }
   check('no errors in the page', !report.errors, report.errors);
 } catch (e) { check('the run finished', false, String(e.stack || e)); }
 if (server) report.url = 'the files of this checkout';
+if (pageEvents) try { report.events = await pageEvents(); } catch {}
 report.stop?.(); delete report.stop;
 failed = report.checks.some(c => !c.ok);
 save();

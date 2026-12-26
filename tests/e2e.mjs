@@ -382,6 +382,12 @@ await scenario('the owl above the board never covers the rules, on any phone hei
   check(seen >= 4, 'the owl is still there on ordinary phones: ' + seen);
 });
 
+await scenario('a long press never selects words, on any screen', async () => {
+  await open(base, { clear: true });
+  const r = await run(`return[...document.body.querySelectorAll('*')].filter(e=>!['SCRIPT','STYLE'].includes(e.tagName)&&getComputedStyle(e).userSelect!=='none').length`);
+  check(r === 0, r + ' elements can be selected');
+});
+
 await scenario('double tap: understood even when the phone is busy; two slow taps are still two taps', async () => {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
   await open(base, { clear: true });
