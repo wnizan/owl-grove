@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 // temporary control: counts touches in a plain view (top) and in a plain web view (bottom)
-final class Log: ObservableObject { static let it = Log(); @Published var native = "", web = "" }
+final class Log: ObservableObject { static let it = Log(); @Published var native = ""; @Published var web = "" }
 final class Pad: UIView {
   override func touchesBegan(_ t: Set<UITouch>, with e: UIEvent?) { for x in t { Log.it.native += "down\(Int(x.timestamp * 1000) % 100000)/\(x.tapCount) " } }
   override func touchesEnded(_ t: Set<UITouch>, with e: UIEvent?) { for x in t { Log.it.native += "up\(Int(x.timestamp * 1000) % 100000) " } }
