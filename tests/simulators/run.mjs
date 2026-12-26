@@ -26,15 +26,17 @@ async function android() {
     ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); }
       if (m.method === 'Runtime.exceptionThrown') (report.errors ||= []).push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); }; };
   await connect();
+  const find = async () => (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t => t.type === 'page' && t.url.startsWith(url));
   const cdp = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   await cdp('Runtime.enable');
   return {
     js: async body => { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; },
-    touch: async (x, y, times = 1) => { for (let i = 0; i < times; i++) { await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(30); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(60); } },
+    touch: async (x, y, times = 1) => { const sent = []; for (let i = 0; i < times; i++) { // like a finger: a touch does not wait until the page is done with the one before
+      sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })); await sleep(30); sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })); await sleep(80); } await Promise.all(sent); },
     shot: n => writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')),
     back: () => adb('shell', 'input', 'keyevent', '4'),
     offline: async on => { adb('shell', 'svc', 'wifi', on ? 'disable' : 'enable'); adb('shell', 'svc', 'data', on ? 'disable' : 'enable'); await sleep(4000); },
-    reload: async () => { await cdp('Page.enable'); await cdp('Page.reload'); await sleep(6000); },
+    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); await connect(); await cdp('Runtime.enable'); },
     info: () => adb('shell', 'getprop', 'ro.build.version.release').toString().trim(),
   };
 }
@@ -64,6 +66,7 @@ try {
   const d = await ({ android, ios })[platform]();
   const js = b => d.js(HELP + b);
   const tapOn = async (sel, times) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)});return e&&e.getClientRects().length?mid(e):null`); if (!p) return false; await d.touch(p[0], p[1], times); await sleep(700); return true; };
+  if (platform === 'ios') { await d.touch(150, 60); await sleep(1500); } // closes Safari's own tip
   report.device = d.info();
   await sleep(2500);
   const a = await js(`await document.fonts.ready;const s=document.querySelector('script:last-of-type').textContent;return{ver:(document.documentElement.innerHTML.match(/APP_VER='([^']+)/)||[])[1],view:document.body.dataset.v,font:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).join(),size:[innerWidth,innerHeight,devicePixelRatio],wide:document.documentElement.scrollWidth<=innerWidth+1,ua:navigator.userAgent}`);
@@ -83,9 +86,11 @@ try {
   await tapOn('#hintx'); check('the "mark ×" card opens', await js(`return !$('hxc').hidden`)); d.shot('5-hint');
   if (d.back) { d.back(); await sleep(900); check('the phone back button closes only the card', await js(`return $('hxc').hidden&&document.body.dataset.v==='game'`)); } else await tapOn('#hxno');
   const s = await js(`return sol()`);
+  const lost = []; const seat = async k => { for (let i = 0; i < 3; i++) { await tapOn(cell(k), 2); if (await js(`return cs()[${k}].dataset.v`) === 'o') return; lost.push(k); } };
   await tapOn(cell(s[0]), 2); check('a double tap places an owl', await js(`return cs()[${s[0]}].dataset.v`) === 'o');
   check('no accidental page zoom', await js(`return visualViewport.scale`) === 1); d.shot('6-first-owl');
-  for (const k of s.slice(1)) await tapOn(cell(k), 2);
+  for (const k of s.slice(1)) await seat(k);
+  check('every double tap was understood the first time', !lost.length, { lost });
   await sleep(4500); const w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`);
   d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w);
   if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');
