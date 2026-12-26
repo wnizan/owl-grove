@@ -403,6 +403,15 @@ await scenario('a long press never selects words, on any screen', async () => {
   check(r === 0, r + ' elements can be selected');
 });
 
+await scenario('tutorial: a double tap seats the owl even when the phone sends one click for two taps', async () => {
+  await open(base, { clear: true });
+  const r = await run(`await closeGifts();$('h-car').click();await sleep(700);
+    const tap=c=>{const b=c.getBoundingClientRect(),o={bubbles:true,clientX:b.left+b.width/2,clientY:b.top+b.height/2,pointerId:1,button:0,isPrimary:true};for(const t of ['pointerdown','pointerup'])c.dispatchEvent(new PointerEvent(t,o))};
+    for(const c of document.querySelectorAll('#tut-b .c.tf')){tap(c);tap(c);c.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));if(!$('tut-go').hidden)break}
+    return !$('tut-go').hidden`);
+  check(r, 'the owl was not seated');
+});
+
 await scenario('two quick taps never enlarge the page on an iPhone', async () => {
   await open(base, { clear: true });
   const r = await run(`return getComputedStyle(document.documentElement).touchAction+' '+getComputedStyle($('board')).touchAction`);

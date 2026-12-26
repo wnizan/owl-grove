@@ -116,6 +116,9 @@ try {
   const js = b => d.js(HELP + b);
   if (platform === 'ios') pageEvents = () => js(`return window.__ev`);
   const tapOn = async (sel, times) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)});return e&&e.getClientRects().length?mid(e):null`); if (!p) return false; await d.touch(p[0], p[1], times); await sleep(d.slow ? 2000 : 700); return true; };
+  // PROBE
+  const twice = async (name, x, y) => { for (const how of ['glass', .05, .1, .15, .2, .3, 'glass']) for (let i = 0; i < 2; i++) { await d.js('__p.length=0'); await d.touch(x, y, 2, how); await sleep(1500); console.log('PROBE', name, how, await d.js(`const t0=__p[0]?.[1];return visualViewport.scale+' '+__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')`)); } };
+  if (platform === 'ios') { await d.js(`setTimeout(()=>location.href='/plain.html',200)`); await sleep(5000); await twice('plain page', 185, 245); d.shot('0-plain'); await d.js(`setTimeout(()=>location.href='/',200)`); await sleep(7000); }
   if (platform === 'ios') await js(`window.__ev=[];for(const t of ['pointerdown','pointerup','pointercancel','click'])addEventListener(t,e=>__ev.push(t+' '+Math.round(e.timeStamp)+' '+(e.target.id||e.target.dataset?.i||e.target.tagName)),true)`);
   report.device = d.info();
   await sleep(2500);
@@ -129,12 +132,10 @@ try {
     check('a long press selects no words', await js(`return !String(getSelection())&&document.body.dataset.v==='home'&&$('tut').hidden`)); }
   await tapOn('#h-car'); check('the tutorial opens', await js(`return !$('tut').hidden`)); d.shot('3-tutorial');
   check('the tutorial buttons are in sight', await js(`return $('tut-skip').getBoundingClientRect().bottom<=innerHeight`));
-  // PROBE
-  const twice = async (name, x, y) => { for (const how of ['glass', 'app', 'web']) for (let i = 0; i < 2; i++) { await d.js('__p.length=0'); await d.touch(x, y, 2, how); await sleep(1500); console.log('PROBE', name, how, await d.js(`const t0=__p[0]?.[1];return visualViewport.scale+' '+__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')`)); } };
-  if (platform === 'ios') {
-    await js(`const q=document.createElement('div');q.id='sq';q.style.cssText='position:fixed;left:40px;top:100px;width:290px;height:290px;z-index:99999;background:#8cf;touch-action:none';for(const t of ['pointerdown','pointerup','pointercancel','click','dblclick'])q.addEventListener(t,e=>__p.push([t,Math.round(e.timeStamp)]));window.__p=[];document.body.append(q)`);
-    await twice('square over the game', 185, 245); await js(`$('sq').remove()`); }
-  await tapOn('#tut-b .c.tf', 2); check('a double tap in the tutorial does not enlarge the page', await js(`return visualViewport.scale`) === 1); d.shot('3b-tutorial');
+  const cells = await js(`return[...document.querySelectorAll('#tut-b .c.tf')].map(c=>c.dataset.i)`); let seated = false;
+  for (const k of cells) if (!seated) { await tapOn(`#tut-b .c[data-i="${k}"]`, 2); seated = await js(`return !$('tut-go').hidden`); }
+  check('a double tap seats the owl in the tutorial', seated);
+  check('a double tap in the tutorial does not enlarge the page', await js(`return visualViewport.scale`) === 1); d.shot('3b-tutorial');
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
   check('level 1 opens and the board fits the screen', b.view === 'game' && b.n === 25 && b.fits, b);
@@ -153,14 +154,13 @@ try {
   for (const k of s.slice(1)) await seat(k);
   check('every double tap was understood the first time', !lost.length, { lost });
   check('no accidental page zoom', await js(`return visualViewport.scale`) === 1);
-  const won = Date.now(); await sleep(4500); const w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`);
+  const won = Date.now(); await sleep(4500); const w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight,at:[mid($('go'))[1],innerHeight,$('win').scrollTop,$('win').scrollHeight,scrollY]}`);
   d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w);
   if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');
   check('leaving the win screen goes home, to level 2', await js(`return document.body.dataset.v==='home'&&/2/.test($('hc-t').textContent)`));
   await tapOn('#h-path'); await sleep(1500); d.shot('8-map'); check('the map opens', await js(`return !$('pathv').hidden`)); if (d.back) d.back(); else await tapOn('#pback'); await sleep(900);
   await tapOn('#h-alb'); await sleep(1200); d.shot('9-collection'); check('the collection opens', await js(`return !$('album').hidden`)); if (d.back) d.back(); else await tapOn('#aback'); await sleep(900);
   check('and closes back to the home screen', await js(`return $('album').hidden&&$('pathv').hidden&&document.body.dataset.v==='home'`));
-  if (platform === 'ios') { await d.js(`setTimeout(()=>location.href='/plain.html',200)`); await sleep(5000); await twice('plain page', 185, 245); d.shot('11-plain'); await d.js(`setTimeout(()=>location.href='/',200)`); await sleep(7000); } // PROBE
   if (platform === 'ios' && !server) report.note = 'offline was not tried';
   else if (await js(`return !navigator.serviceWorker`)) report.note = 'this browser session has no offline storage';
   else {

@@ -8,6 +8,6 @@ targets:
     platform: iOS
     sources: [Host]
     info: { path: Host/Info.plist, properties: { UILaunchScreen: {}, NSAppTransportSecurity: { NSAllowsLocalNetworking: true } } }
-  Finger: { type: bundle.ui-testing, platform: iOS, sources: [Finger.swift], dependencies: [{ target: Host }] }
+  Finger: { type: bundle.ui-testing, platform: iOS, sources: [Finger.swift, TwoTaps.h, TwoTaps.m], settings: { SWIFT_OBJC_BRIDGING_HEADER: TwoTaps.h }, dependencies: [{ target: Host }] }
 schemes:
   Finger: { build: { targets: { Host: all, Finger: [test] } }, test: { targets: [Finger] } }
