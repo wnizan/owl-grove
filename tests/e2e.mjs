@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- a tiny static server for the game folder ---------- */
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const server = createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '') || 'index.html';
   if (path.includes('..')) { res.writeHead(403).end(); return; }
@@ -84,6 +84,7 @@ async function open(url = base, { clear = false } = {}) {
 /* ---------- the scenarios ---------- */
 const results = [];
 async function scenario(name, fn) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY='pack|first' re-runs a few scenarios
   const before = consoleErrors.length, t0 = Date.now();
   try { await fn(); if (consoleErrors.length > before) throw new Error('console errors: ' + consoleErrors.slice(before).join(' | ')); results.push([name, true]); console.log(`✔ ${name} (${Date.now() - t0}ms)`); }
   catch (e) { results.push([name, false, e.message]); console.log(`✖ ${name}\n    ${e.message}`); }
@@ -97,7 +98,7 @@ await scenario('first start: home screen, daily gift, nothing overflows the phon
   check(r.login, 'daily gift is offered');
   check(/שלב 1$/.test(r.level), 'career starts at level 1, got ' + r.level);
   check(r.wide, 'home screen fits the width');
-  const g = await run(`$('lgget').click();await sleep(700);return{fe:+$('fe').textContent,h:+$('hn').textContent,login:!$('login').hidden}`);
+  const g = await run(`$('lgget').click();await sleep(700);return{fe:+$('fe').textContent,login:!$('login').hidden}`);
   check(!g.login && g.fe > r.fe, 'gift adds feathers and closes');
 });
 
@@ -210,6 +211,79 @@ await scenario('review fixes: an owl scores once, a new day keeps the unfinished
   check(c.lvl === b + 1 && c.btn.includes(String(b + 1)), `after a reload the next level is offered (${b} → ${c.lvl}, ${c.btn})`);
 });
 
+await scenario('rating: a restart after losing all hearts costs a star; a random board pays only once', async () => {
+  const solve = `const {sol}=solveScreen();for(const k of sol){if(v(k)==='o')continue;await dbl(k)}await sleep(3800)`;
+  // 1) three wrong owls, start over, then a clean solve: two stars, and no clean-solve bonus
+  await run(`const s=store();s.car={lvl:4,max:4};s.cur={};s.best={};localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  await open(base);
+  const a = await run(`await closeGifts();$('h-car').click();await sleep(900);const w=solveScreen(),free=()=>[...Array(w.n*w.n).keys()].find(k=>!w.sol.includes(k)&&!['o','a','x'].includes(v(k)));
+    for(let i=0;i<3;i++){await dbl(free());await sleep(900)}await sleep(500);const asked=!$('ask').hidden;$('askn').click();await sleep(700);
+    ${solve};return{asked,stars:document.querySelectorAll('#stars svg.on').length,bd:$('wbd').textContent}`);
+  check(a.asked, 'running out of hearts offers a restart');
+  check(a.stars === 2, 'a clean solve after a restart gives 2 stars, got ' + a.stars);
+  check(!/בלי טעויות/.test(a.bd) && /זמן היעד/.test(a.bd), 'no clean-solve bonus, target time shown: ' + a.bd);
+  // 2) replaying: 3 stars are possible, but nothing is paid twice
+  const b = await run(`const s0=store();$('again').click();await sleep(900);${solve};const s1=store();return{stars:document.querySelectorAll('#stars svg.on').length,same:s0.score===s1.score&&s0.fe===s1.fe&&(s0.pp|0)===(s1.pp|0)}`);
+  check(b.stars === 3, 'a clean, quick replay gives 3 stars, got ' + b.stars);
+  check(b.same, 'a replay pays nothing');
+  // 3) a random board pays the first time only
+  const c = await run(`$('whome').click();await sleep(600);$('h-rnd').click();await sleep(300);document.querySelector('#rp-n [data-n="5"]').click();document.querySelector('#rp-d [data-d="0"]').click();$('rp-go').click();await sleep(1000);
+    const p=store();${solve};const s0=store();$('again').click();await sleep(900);{${solve}}const s1=store();$('whome').click();await sleep(500);return{paid:s0.score>p.score,same:s0.score===s1.score&&s0.fe===s1.fe}`);
+  check(c.paid && c.same, 'random board: paid once (' + JSON.stringify(c) + ')');
+});
+
+await scenario('results: no way around a mistake, no skipped pack, no leftovers', async () => {
+  const wrong = `const free=()=>{const w=solveScreen();return[...Array(w.n*w.n).keys()].find(k=>!w.sol.includes(k)&&!['o','a','x'].includes(v(k)))}`;
+  const solve = `for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(1500)`;
+  const seed = (o) => run(`const s=store();Object.assign(s,{cur:{},best:{},stars:{},re:{},pp:0,mode:'car'},${JSON.stringify(o)});localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  const node = L => `$('h-path').click();await sleep(500);document.querySelector('.node[data-l="${L}"]').click();await sleep(700)`;
+  // 1) the level being played, chosen again on the map, goes on with its mistakes
+  await seed({ car: { lvl: 4, max: 4 }, best: { 'c-1': 50 } }); await open(base);
+  const a = await run(`await closeGifts();${wrong};$('h-car').click();await sleep(700);await dbl(free());await sleep(700);const h1=hearts();$('g-home').click();await sleep(400);${node(4)};return{h1,h2:hearts()}`);
+  check(a.h1 === 2 && a.h2 === 2, `the map does not give the hearts back (${a.h1} → ${a.h2})`);
+  // 2) leaving it for another level and winning there does not clear the mistake either
+  const b = await run(`$('g-home').click();await sleep(400);${node(1)};${solve};$('whome').click();await sleep(500);${node(4)};const h=hearts();${solve};return{h,st:store().stars['c-4']}`);
+  check(b.h === 3 && b.st === 2, `a second try after a mistake gives 2 stars, got ${b.st}`);
+  // 3) out of hearts, and home before the question appears: it waits for the board
+  await seed({ car: { lvl: 4, max: 4 } }); await open(base);
+  const c = await run(`await closeGifts();${wrong};$('h-car').click();await sleep(700);for(let i=0;i<2;i++){await dbl(free());await sleep(500)}await dbl(free());$('g-home').click();await sleep(1000);
+    const home=$('ask').hidden;$('h-car').click();await sleep(900);const game=!$('ask').hidden;$('askn').click();await sleep(400);return{home,game}`);
+  check(c.home && c.game, 'the out-of-hearts question shows only over the board: ' + JSON.stringify(c));
+  // 4) a full pack opens also when the player goes home instead
+  await seed({ car: { lvl: 4, max: 4 }, pp: 19 }); await open(base);
+  const d = await run(`await closeGifts();$('h-car').click();await sleep(700);${solve};const ready=/חבילת/.test($('go').textContent);$('whome').click();await sleep(1000);const open=!$('disc').hidden;$('pack').click();await sleep(1300);$('dgo').click();await sleep(300);return{ready,open,view:document.body.dataset.v,left:!$('disc').hidden}`);
+  check(d.ready && d.open && d.view === 'home' && !d.left, 'the pack opens on the home screen: ' + JSON.stringify(d));
+  // 5) resetting while level 1 is open leaves nothing of the old board
+  await seed({ car: { lvl: 1, max: 1 }, solved: 1 }); await open(base);
+  const e = await run(`await closeGifts();${wrong};$('h-car').click();await sleep(700);await dbl(free());await sleep(700);$('g-set').click();await sleep(200);$('reset').click();$('reset').click();await sleep(500);return{cur:store().cur.car||null,max:store().car.max}`);
+  check(!e.cur && e.max === 1, 'reset clears the open board: ' + JSON.stringify(e));
+});
+
+// daily missions: only a first win moves them, and each square of a board counts once
+{
+  const solve = `for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(1500)`;
+  const seedQ = o => run(`const s=store(),d=s.login.last;Object.assign(s,{cur:{},best:{},stars:{},re:{},pp:0,rk:null,daily:{done:{}},car:{lvl:4,max:4},rnd:{n:6,d:0,seed:7},q:{d,b:false,list:['owls','combo','solve3'].map(id=>({id,p:0,c:false}))}},${JSON.stringify(o || {})});localStorage.setItem('owl-grove-v1',JSON.stringify(s))`);
+  const snap = `(()=>{const s=store();return{q:s.q.list.map(x=>x.p).join(),bal:[s.fe,s.score,s.pp|0,s.solved,s.inv.hint,s.inv.xh].join()}})()`;
+  for (const [name, start] of [['career', `$('h-car').click()`], ['daily', `$('h-day').click()`], ['random', `$('h-rnd').click();await sleep(300);$('rp-go').click()`]])
+    await scenario(`missions, ${name}: the first win counts, a replay changes nothing but still scores`, async () => {
+      await open(base); await seedQ(); await open(base);
+      const r = await run(`await closeGifts();${start};await sleep(1000);const a=${snap},n=solveScreen().n;${solve};const b=${snap};$('again').click();await sleep(800);if(!$('disc').hidden){$('pack').click();await sleep(1300);$('dgo').click();await sleep(300)}
+        for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}const live=+$('score').textContent.replace(/\D/g,''),combo=$('combo').textContent;await sleep(1500);return{a,b,c:${snap},n,live,combo,stars:document.querySelectorAll('#stars svg').length}`);
+      check(r.a.q === '0,0,0' && r.b.q === `${r.n},1,1` && r.a.bal !== r.b.bal, 'the first win moves the missions and pays: ' + JSON.stringify(r));
+      check(r.c.q === r.b.q && r.c.bal === r.b.bal, 'a replay moves no mission and pays nothing: ' + JSON.stringify(r));
+      check(r.live > 0 && /×/.test(r.combo) && r.stars === 3, 'a replay still has points, combo and stars: ' + JSON.stringify(r));
+    });
+  await scenario('missions: starting an unsolved board over, or reloading it, counts each owl once', async () => {
+    await open(base); await seedQ(); await open(base);
+    const p = `store().q.list[0].p`;
+    const a = await run(`await closeGifts();$('h-car').click();await sleep(900);const {sol}=solveScreen();await dbl(sol[0]);await dbl(sol[1]);return ${p}`);
+    await open(base);
+    const r = await run(`await closeGifts();$('h-car').click();await sleep(900);const w=solveScreen(),free=()=>[...Array(w.n*w.n).keys()].find(k=>!w.sol.includes(k)&&!['o','a','x'].includes(v(k)));
+      const kept=${p};for(let i=0;i<3;i++){await dbl(free());await sleep(500)}await sleep(700);$('askn').click();await sleep(700);await dbl(w.sol[0]);await dbl(w.sol[1]);const same=${p};await dbl(w.sol[2]);return{kept,same,next:${p}}`);
+    check(a === 2 && r.kept === 2 && r.same === 2 && r.next === 3, `2 owls, reload, start over, the same 2, a new one: ${a}, ${JSON.stringify(r)}`);
+  });
+}
+
 await scenario('daily puzzle: solve it, streak counts, then it leaves the home screen until tomorrow', async () => {
   const r = await run(`$('g-home').click();await sleep(600);$('h-day').click();await sleep(1200);
     const view=document.body.dataset.v,cells=cellsEl().length;const {sol}=solveScreen();for(const k of sol)await dbl(k);await sleep(3800);
@@ -265,17 +339,31 @@ await scenario('owl pack: fits the phone, no sideways scroll, clear "use this ow
   check(r.packOpen, 'a pack opens from the shop');
   check(r.ox === 'hidden', 'the pack screen never scrolls sideways');
   check(r.fits, 'the card fits the screen width');
-  check(/השתמש|בשימוש/.test(r.label), 'clear button: ' + r.label);
+  check(/לשחק איתו|בשימוש/.test(r.label), 'clear button: ' + r.label);
   if (!r.was) check(/בשימוש/.test(r.after) && r.skin === r.id, 'pressing it puts that owl on the board');
 });
 
-await scenario('owls on the board come alive: each blinks, hops or tilts within 10-30 seconds', async () => {
+await scenario('going back: one step at a time, and never to a finished board', async () => {
+  const r = await run(`await closeGifts();const out={},top=()=>document.elementFromPoint(innerWidth/2,innerHeight*.7)?.closest('.view,.ov,#homev,#gamev')?.id,back=async()=>{history.back();await sleep(400)};
+    $('h-alb').click();await sleep(400);document.querySelector('#agrid .hcard:not(.lock)').click();await sleep(400);out.a=[top()];await back();out.a.push(top());await back();out.a.push(top());
+    $('h-car').click();await sleep(800);$('hintx').click();await sleep(400);await back();out.b=[!$('hxc').hidden,document.body.dataset.v];await back();out.b.push(document.body.dataset.v);
+    $('h-car').click();await sleep(800);const {sol}=solveScreen(),l0=$('g-lv').textContent;for(const k of sol){if(v(k)==='o')continue;if(v(k)==='x'){tapAt(k);await sleep(420)}await dbl(k)}await sleep(2600);
+    out.win=!$('win').hidden;$('wpath').click();await sleep(600);$('pback').click();await sleep(900);
+    out.c=[document.body.dataset.v,+$('g-lv').textContent-+l0,cellsEl().filter(c=>c.dataset.v==='o').length,document.body.classList.contains('lock')];await back();out.home=document.body.dataset.v;return out`);
+  check(r.a.join() === 'zoom,album,homev', 'back closes the card, then the collection: ' + r.a);
+  check(r.b.join() === 'false,game,home', 'back closes the hint and stays on the board, then goes home: ' + r.b);
+  check(r.win, 'level solved');
+  check(r.c.join() === 'game,1,0,false', 'closing the map after a win opens the next level, not the solved board: ' + r.c);
+  check(r.home === 'home', 'and back from there goes home');
+});
+
+await scenario('owls on the board come alive: each blinks, tilts or looks aside within 10-30 seconds', async () => {
   const r = await run(`$('h-car').click();await sleep(800);const {sol}=solveScreen();await dbl(sol[0]);await dbl(sol[1]);
-    const seen=new Set(),lid=getComputedStyle(document.querySelector('.olid')).fill;
-    for(let i=0;i<34;i++){await sleep(1000);for(const k of sol.slice(0,2)){const c=cellsEl()[k];for(const a of ['i-blink','i-blink2','i-hop','i-tilt'])if(c.classList.contains(a))seen.add(k)}}
+    const seen=new Set(),lid=document.querySelector('#owlz image').getAttribute('href');
+    for(let i=0;i<34;i++){await sleep(1000);for(const k of sol.slice(0,2)){const c=cellsEl()[k];for(const a of ['i-blink','i-blink2','i-tilt'])if(c.classList.contains(a))seen.add(k);if(c.querySelector('svg.o').style.getPropertyValue('--gx'))seen.add(k)}}
     return{moved:seen.size,lid}`);
   check(r.moved === 2, 'both placed owls moved at least once in 34 seconds (' + r.moved + ')');
-  check(r.lid && r.lid !== 'none', 'eyelids are drawn in the owl face colour');
+  check(/^assets\/owls\/\d+-1\.webp$/.test(r.lid), 'a blink shows the closed-eyes picture of the owl in use: ' + r.lid);
 });
 
 /* ---------- report ---------- */

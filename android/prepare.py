@@ -5,6 +5,7 @@ index.html itself is never changed, so what is developed here is exactly what ge
 Usage: prepare.py <out-dir> <label>
 """
 import pathlib
+import shutil
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
@@ -43,6 +44,8 @@ swap("</body>", f'<div id="devtag" dir="ltr">{label}</div>\n</body>')
 
 (out / "assets").mkdir(parents=True, exist_ok=True)
 (out / "assets" / "index.html").write_text(html, encoding="utf-8")
+# The artwork and fonts sit next to the page, under the same relative path.
+shutil.copytree(root / "assets", out / "assets" / "assets", dirs_exist_ok=True)
 
 # Adaptive icon foreground: the existing maskable icon plus a DEV pill inside the safe zone.
 icon = Image.open(root / "icons" / "icon-maskable-512.png").convert("RGBA")

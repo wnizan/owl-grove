@@ -29,3 +29,7 @@ return { generate, solve, logic, placeOwls, grow, mulberry, careerSpec, regionCo
   setBoard(p, m, rc, auto = true) { P = p; M = m; RC = rc; S.auto = auto; } };`);
 
 export const G = factory();
+
+// The economy: prices, prizes, stars and points.
+export const E = new Function(`${between('const ECON=', 'let S={v:VER')}
+return { ECON, LOGIN, QUESTS, starTime, starsFor, owlPts, bonuses, feathersFor, packPts };`)();

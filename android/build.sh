@@ -43,7 +43,8 @@ apksigner sign --ks "$keystore" --ks-pass pass:android --key-pass pass:android \
   --out "$dist/owl-dev.apk" "$work/aligned.apk"
 rm -f "$dist/owl-dev.apk.idsig"
 apksigner verify "$dist/owl-dev.apk"
-cp "$work/stage/assets/index.html" "$dist/owl-dev.html"
+rm -rf "$dist/owl-dev"
+cp -r "$work/stage/assets" "$dist/owl-dev"
 
 echo "Built $app_ver-dev.$build:"
 ls -l "$dist"
