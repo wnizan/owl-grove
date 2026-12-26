@@ -41,8 +41,8 @@ async function android() {
     ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); }
       if (m.method === 'Runtime.exceptionThrown') (report.errors ||= []).push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); }; };
   await connect();
-  const find = async () => { for (let i = 0; i < 20; i++) { // switching the network off can cut adb's line for a moment
-    try { adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote'); const t = (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t => t.type === 'page' && t.url.startsWith(url)); if (t) return t; } catch {} await sleep(1000); } };
+  let seen; const find = async () => { for (let i = 0; i < 20; i++) { // switching the network off can cut adb's line for a moment
+    try { adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote'); const l = await (await fetch('http://127.0.0.1:9222/json/list')).json(); seen = l.map(t => t.type + ' ' + t.url).join(', '); const t = l.find(t => t.type === 'page' && t.url.startsWith(url)); if (t) return t; } catch (e) { seen = String(e.cause || e); } await sleep(1000); } };
   const cdp = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   await cdp('Runtime.enable');
   return {
@@ -52,7 +52,7 @@ async function android() {
     shot: n => writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')),
     back: () => adb('shell', 'input', 'keyevent', '4'),
     offline: async on => { if (on) await unplug(); adb('shell', 'svc', 'wifi', on ? 'disable' : 'enable'); adb('shell', 'svc', 'data', on ? 'disable' : 'enable'); await sleep(4000); },
-    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) throw new Error('the page did not come back'); await connect(); await cdp('Runtime.enable'); },
+    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) { writeFileSync(`${out}/10-lost.png`, adb('exec-out', 'screencap', '-p')); throw new Error('the page did not come back; Chrome shows: ' + seen); } await connect(); await cdp('Runtime.enable'); },
     info: () => adb('shell', 'getprop', 'ro.build.version.release').toString().trim(),
   };
 }
