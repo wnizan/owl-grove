@@ -13,6 +13,7 @@ const check = (name, ok, info) => { report.checks.push({ name, ok: !!ok, info })
 
 async function android() {
   const adb = (...a) => sh('adb', ...a);
+  try { adb('shell', 'pm', 'grant', 'com.android.chrome', 'android.permission.POST_NOTIFICATIONS'); } catch (e) { console.log(String(e)); } // or Chrome opens its own question over the page
   adb('shell', 'am', 'set-debug-app', '--persistent', 'com.android.chrome');
   adb('shell', `echo "chrome --disable-fre --no-default-browser-check --no-first-run --remote-allow-origins=*" > /data/local/tmp/chrome-command-line`);
   adb('shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main', '-a', 'android.intent.action.VIEW', '-d', url);
