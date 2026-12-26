@@ -1,5 +1,5 @@
 #import <UIKit/UIKit.h>
 @interface TwoTaps : NSObject
-// two touches with the times of a person's finger: down for `down` seconds each, `gap` seconds apart
-+ (NSString *)at:(CGPoint)p down:(double)down gap:(double)gap;
+// two short touches, `gap` seconds apart. Not doubleTap(): the page gets only the first touch of that one, even on an empty page
++ (void)at:(CGPoint)p gap:(double)gap;
 @end

@@ -27,7 +27,7 @@ final class Finger: XCTestCase {
             said = "waiting"
             guard let x = m["x"] as? Double, let y = m["y"] as? Double else { continue }
             let p = glass.withOffset(CGVector(dx: x, dy: y))
-            if let gap = m["gap"] as? Double { print("two taps:", TwoTaps.at(CGPoint(x: x, y: y), down: 0.06, gap: gap) ?? "") } else if let hold = m["hold"] as? Double { p.press(forDuration: hold) } else if m["times"] as? Double == 2 { p.doubleTap() } else { p.tap() }
+            if let hold = m["hold"] as? Double { p.press(forDuration: hold) } else if m["times"] as? Double == 2 { TwoTaps.at(CGPoint(x: x, y: y), gap: m["gap"] as? Double ?? 0.12) } else { p.tap() }
             said = "done"
         }
     }

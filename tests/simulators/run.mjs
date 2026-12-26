@@ -27,6 +27,8 @@ const check = (name, ok, info) => { report.checks.push({ name, ok: !!ok, info })
 async function android() {
   const adb = (...a) => sh('adb', ...a);
   try { adb('shell', 'pm', 'grant', 'com.android.chrome', 'android.permission.POST_NOTIFICATIONS'); } catch (e) { console.log(String(e)); } // or Chrome opens its own question over the page
+  // the emulator's Play services sometimes die in the first minutes, and Android then kills Chrome, which uses their fonts
+  try { console.log(String(adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms')).trim()); } catch (e) { console.log(String(e)); }
   adb('shell', 'am', 'set-debug-app', '--persistent', 'com.android.chrome');
   adb('shell', `echo "chrome --disable-fre --no-default-browser-check --no-first-run --remote-allow-origins=*" > /data/local/tmp/chrome-command-line`);
   if (server) adb('reverse', 'tcp:8080', 'tcp:8080');
@@ -39,23 +41,26 @@ async function android() {
   if (!page) { console.log(why()); writeFileSync(`${out}/no-page.png`, adb('exec-out', 'screencap', '-p')); throw new Error('Chrome did not open the game'); }
   let ws, id = 0; const wait = new Map();
   const connect = async () => { ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
-    ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); }
-      if (m.method === 'Runtime.exceptionThrown') (report.errors ||= []).push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); }; };
+    ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)[0](m); wait.delete(m.id); }
+      if (m.method === 'Runtime.exceptionThrown') (report.errors ||= []).push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); };
+    ws.onclose = () => { for (const [, no] of wait.values()) no(new Error('Chrome went away')); wait.clear(); }; };
   await connect();
   let seen; const find = async () => { for (let i = 0; i < 20; i++) { // switching the network off can cut adb's line for a moment
     try { adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote'); const l = await (await fetch('http://127.0.0.1:9222/json/list')).json(); seen = l.map(t => t.type + ' ' + t.url).join(', '); const t = l.find(t => t.type === 'page' && t.url.startsWith(url)); if (t) return t; } catch (e) { seen = String(e.cause || e); } await sleep(1000); } };
-  const cdp = (method, params = {}) => new Promise(r => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+  const cdp = (method, params = {}) => { const p = new Promise((r, no) => { if (ws.readyState !== 1) return no(new Error('Chrome went away')); const n = ++id; wait.set(n, [r, no]); ws.send(JSON.stringify({ id: n, method, params })); }); p.catch(() => {}); return p; };
+  const comeBack = async () => { page = await find(); if (!page) { // the whole browser went away: say why, and open the game again as a player would
+      writeFileSync(`${out}/10-lost.png`, adb('exec-out', 'screencap', '-p')); console.log(why()); launch(); page = await find(); }
+    if (!page) throw new Error('the page did not come back; Chrome shows: ' + seen); await connect(); await cdp('Runtime.enable'); };
+  const ask = async body => { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; };
   await cdp('Runtime.enable');
   return {
-    js: async body => { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${body}})()`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description); return r.result.result.value; },
+    js: body => ask(body).catch(async e => { if (e.message !== 'Chrome went away') throw e; await comeBack(); return ask(body); }),
     touch: async (x, y, times = 1) => { const sent = []; for (let i = 0; i < times; i++) { // like a finger: a touch does not wait until the page is done with the one before
       sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })); await sleep(30); sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })); await sleep(80); } await Promise.all(sent); },
     shot: n => writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')),
     back: () => adb('shell', 'input', 'keyevent', '4'),
     offline: async on => { if (on) await unplug(); adb('shell', 'svc', 'wifi', on ? 'disable' : 'enable'); adb('shell', 'svc', 'data', on ? 'disable' : 'enable'); await sleep(4000); },
-    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) { // the whole browser went away: say why, and open the game again as a player would
-      writeFileSync(`${out}/10-lost.png`, adb('exec-out', 'screencap', '-p')); console.log(why()); launch(); page = await find(); }
-      if (!page) throw new Error('the page did not come back; Chrome shows: ' + seen); await connect(); await cdp('Runtime.enable'); },
+    reload: async () => { cdp('Page.reload').catch(() => {}); await sleep(6000); ws.close(); await comeBack(); },
     info: () => adb('shell', 'getprop', 'ro.build.version.release').toString().trim(),
   };
 }
@@ -93,8 +98,7 @@ async function ios() {
   const dx = 150 - cal[0], dy = 200 - cal[1]; report.offset = [dx, dy];
   return {
     js, slow: true,
-    touch: async (x, y, times = 1) => { await poke({ x: x + dx, y: y + dy, times }); },
-    two: async (x, y, gap) => { await poke({ x: x + dx, y: y + dy, times: 2, gap }); },
+    touch: async (x, y, times = 1, gap = .12) => { await poke({ x: x + dx, y: y + dy, times, gap }); },
     hold: async (x, y) => { await poke({ x: x + dx, y: y + dy, hold: 1.5 }); },
     shot: k => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${k}.png`); },
     offline: unplug, reload: async () => { await js(`setTimeout(()=>location.reload(),300)`); await sleep(7000); },
@@ -125,17 +129,11 @@ try {
   await tapOn('#h-car'); check('the tutorial opens', await js(`return !$('tut').hidden`)); d.shot('3-tutorial');
   check('the tutorial buttons are in sight', await js(`return $('tut-skip').getBoundingClientRect().bottom<=innerHeight`));
   // PROBE
-  const names = "['touchstart','touchend','touchcancel','pointerdown','pointerup','pointercancel','click','dblclick']";
-  const probe = async (name, sel, gap, look) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)}),v=visualViewport,m=mid(e);window.__p=[];if(!window.__pl){__pl=1;for(const t of ${names})addEventListener(t,e=>__p.push([t,Math.round(e.timeStamp)]),{capture:true,passive:true})}return[(m[0]-v.offsetLeft)*v.scale,(m[1]-v.offsetTop)*v.scale]`);
-    if (gap) await d.two(p[0], p[1], gap); else await d.touch(p[0], p[1], 2); await sleep(1500);
-    console.log('PROBE', name, JSON.stringify(await js(`const t0=__p[0]?.[1];return{got:${look},scale:visualViewport.scale,ev:__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')}`))); };
-  const css = async v => js(`document.documentElement.style.touchAction='${v}'`);
-  if (platform === 'ios') { // a bare square over the game: does a second touch arrive at all?
-    const square = (how, stop) => js(`$('sq')?.remove();const q=document.createElement('div');q.id='sq';q.style.cssText='position:fixed;left:40px;top:100px;width:290px;height:290px;z-index:99999;background:#8cf;${how}';if(${!!stop})q.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});document.body.append(q)`);
-    for (const [name, how, stop] of [['stopped', 'touch-action:none', 1], ['none', 'touch-action:none', 0], ['manipulation', 'touch-action:manipulation', 0], ['nothing', '', 0]]) {
-      await square(how, stop); for (const g of [0, .05, .12, .2, .3, .45]) await probe('square ' + name + ' ' + g, '#sq', g, '0'); }
-    await js(`$('sq').remove()`); await js(`document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'`); await sleep(1000); await js(`document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,viewport-fit=cover'`); await sleep(1000);
-    console.log('PROBE scale after', await js('return visualViewport.scale')); }
+  if (platform === 'ios') {
+    await js(`const q=document.createElement('div');q.id='sq';q.style.cssText='position:fixed;left:40px;top:100px;width:290px;height:290px;z-index:99999;background:#8cf;touch-action:none';for(const t of ['pointerdown','pointerup','pointercancel','click','dblclick'])q.addEventListener(t,e=>__p.push([t,Math.round(e.timeStamp)]));window.__p=[];document.body.append(q)`);
+    for (const g of [0.02, .06, .12, .2, .3, .45]) { await js('__p.length=0'); await d.touch(185, 245, 2, g); await sleep(1500); console.log('PROBE square', g, await js(`const t0=__p[0]?.[1];return visualViewport.scale+' '+__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')`)); }
+    await js(`$('sq').remove()`); }
+  await tapOn('#tut-b .c.tf', 2); check('a double tap in the tutorial does not enlarge the page', await js(`return visualViewport.scale`) === 1); d.shot('3b-tutorial');
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
   check('level 1 opens and the board fits the screen', b.view === 'game' && b.n === 25 && b.fits, b);
@@ -148,18 +146,12 @@ try {
   await tapOn('#hintx'); check('the "mark ×" card opens', await js(`return !$('hxc').hidden`)); d.shot('5-hint');
   if (d.back) { d.back(); await sleep(900); check('the phone back button closes only the card', await js(`return $('hxc').hidden&&document.body.dataset.v==='game'`)); } else await tapOn('#hxno');
   const s = await js(`return sol()`);
-  if (platform === 'ios') { // PROBE
-    const at = k => `cs()[${k}].dataset.v`;
-    const all = async (name, ks) => { await probe(name + ', own double tap', cell(ks[0]), 0, at(ks[0])); await probe(name + ', 0.12', cell(ks[1]), .12, at(ks[1])); await probe(name + ', 0.2', cell(ks[2]), .2, at(ks[2])); };
-    const free = await js(`const s=sol();return cs().map((_,k)=>k).filter(k=>!s.includes(k))`);
-    await js(`window.__stop=e=>e.preventDefault();$('board').addEventListener('touchstart',__stop,{passive:false})`); await all('touchstart stopped', s);
-    await js(`$('board').removeEventListener('touchstart',__stop)`); await css('manipulation'); await all('html manipulation', [s[3], s[4], s[3]]);
-    await css(''); await all('as is', [free[0], free[3], free[6]]); d.shot('6b-probe'); }
   const lost = []; const seat = async k => { for (let i = 0; i < 3; i++) { await tapOn(cell(k), 2); if (await js(`return cs()[${k}].dataset.v`) === 'o') return; lost.push(k); } };
   await tapOn(cell(s[0]), 2); check('a double tap places an owl', await js(`return cs()[${s[0]}].dataset.v`) === 'o');
-  check('no accidental page zoom', await js(`return visualViewport.scale`) === 1); d.shot('6-first-owl');
+  d.shot('6-first-owl');
   for (const k of s.slice(1)) await seat(k);
   check('every double tap was understood the first time', !lost.length, { lost });
+  check('no accidental page zoom', await js(`return visualViewport.scale`) === 1);
   const won = Date.now(); await sleep(4500); const w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`);
   d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w);
   if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');

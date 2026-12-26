@@ -403,6 +403,12 @@ await scenario('a long press never selects words, on any screen', async () => {
   check(r === 0, r + ' elements can be selected');
 });
 
+await scenario('two quick taps never enlarge the page on an iPhone', async () => {
+  await open(base, { clear: true });
+  const r = await run(`return getComputedStyle(document.documentElement).touchAction+' '+getComputedStyle($('board')).touchAction`);
+  check(r === 'manipulation none', r); // Chrome has no such zoom to try, so the rule itself is checked
+});
+
 await scenario('double tap: understood even when the phone is busy; two slow taps are still two taps', async () => {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
   await open(base, { clear: true });

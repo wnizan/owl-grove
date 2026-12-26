@@ -1,7 +1,7 @@
 #import <XCTest/XCTest.h>
 #import "TwoTaps.h"
 
-// XCTest's own parts, as WebDriverAgent uses them; doubleTap() leaves no say in the times
+// XCTest's own parts, as WebDriverAgent uses them: each touch is an event of its own, sent without waiting for the app to rest
 @interface NSObject (XCTestInside)
 - (id)initForTouchAtPoint:(CGPoint)point offset:(double)offset;
 - (void)liftUpAtOffset:(double)offset;
@@ -12,17 +12,18 @@
 @end
 
 @implementation TwoTaps
-+ (NSString *)at:(CGPoint)p down:(double)down gap:(double)gap {
-  id record = [[NSClassFromString(@"XCSynthesizedEventRecord") alloc] initWithName:@"two taps" interfaceOrientation:1];
-  for (int i = 0; i < 2; i++) {
-    double t = i * (down + gap);
-    id path = [[NSClassFromString(@"XCPointerEventPath") alloc] initForTouchAtPoint:p offset:t];
-    [path liftUpAtOffset:t + down];
++ (void)at:(CGPoint)p gap:(double)gap {
+  __block int done = 0;
+  void (^touch)(void) = ^{
+    id path = [[NSClassFromString(@"XCPointerEventPath") alloc] initForTouchAtPoint:p offset:0];
+    [path liftUpAtOffset:0.05];
+    id record = [[NSClassFromString(@"XCSynthesizedEventRecord") alloc] initWithName:@"touch" interfaceOrientation:1];
     [record addPointerEventPath:path];
-  }
-  __block NSString *said = nil;
-  [[(id)XCUIDevice.sharedDevice eventSynthesizer] synthesizeEvent:record completion:^(BOOL ok, NSError *e) { said = e ? e.description : @"done"; }];
-  for (int i = 0; i < 200 && !said; i++) [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-  return said ?: @"no answer";
+    [[(id)XCUIDevice.sharedDevice eventSynthesizer] synthesizeEvent:record completion:^(BOOL ok, NSError *e) { if (e) NSLog(@"touch: %@", e); done++; }];
+  };
+  touch();
+  [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05 + gap]];
+  touch();
+  for (int i = 0; i < 200 && done < 2; i++) [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
 }
 @end
