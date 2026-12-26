@@ -1,0 +1,11 @@
+{
+ "platform": "ios",
+ "url": "the files of this checkout",
+ "checks": [
+  {
+   "name": "the run finished",
+   "ok": false,
+   "info": "Error: safaridriver could not open the simulator\n    at Object.ios (file:///Users/runner/work/owl-grove-dev/owl-grove-dev/tests/simulators/run.mjs:64:17)\n    at async file:///Users/runner/work/owl-grove-dev/owl-grove-dev/tests/simulators/run.mjs:82:13"
+  }
+ ]
+}
