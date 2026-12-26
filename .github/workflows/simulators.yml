@@ -34,8 +34,10 @@ jobs:
         if: always()
         with: { name: android, path: results }
   iphone:
-    runs-on: macos-15
-    timeout-minutes: 25
+    # two kinds of Macs, because either kind can have none free for a long time
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,12 +49,19 @@ jobs:
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true # these machines draw without a graphics card
-          brew install cameroncooke/axe/axe
+          which xcodegen || brew install xcodegen
+          (cd tests/simulators/ios && xcodegen generate)
+          xcodebuild build-for-testing -quiet -project tests/simulators/ios/Finger.xcodeproj -scheme Finger -destination "id=$UDID" -derivedDataPath finger-build
           open -a Simulator; xcrun simctl openurl "$UDID" https://example.com || true; sleep 45 # Safari's first start is slow
-      - run: node tests/simulators/run.mjs ios "$GAME_URL" results/ios
+      - name: Play in Safari
+        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}/safari"
+      - name: Play in a web view, as an app
+        if: ${{ !cancelled() }}
+        env: { PLAY_IN: app }
+        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}/app"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: ios, path: results }
+        with: { name: 'ios-${{ matrix.mac }}', path: results }
   save-android:
     if: always() && github.ref != 'refs/heads/main'
     needs: android
@@ -76,7 +85,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: ios, path: simulator-results }
+        with: { pattern: 'ios-*', merge-multiple: true, path: simulator-results }
       - name: Keep the pictures on this branch
         run: |
           git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com

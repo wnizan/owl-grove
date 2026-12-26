@@ -1,0 +1,13 @@
+# For the iPhone run. Finger: a UI test that touches the screen where run.mjs says. Host: the game in a web view, as an app would show it.
+name: Finger
+options: { bundleIdPrefix: dev.owlgrove }
+settings: { SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: "YES", IPHONEOS_DEPLOYMENT_TARGET: "17.0" }
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources: [Host]
+    info: { path: Host/Info.plist, properties: { UILaunchScreen: {}, NSAppTransportSecurity: { NSAllowsLocalNetworking: true } } }
+  Finger: { type: bundle.ui-testing, platform: iOS, sources: [Finger.swift, TwoTaps.h, TwoTaps.m], settings: { SWIFT_OBJC_BRIDGING_HEADER: TwoTaps.h }, dependencies: [{ target: Host }] }
+schemes:
+  Finger: { build: { targets: { Host: all, Finger: [test] } }, test: { targets: [Finger] } }
