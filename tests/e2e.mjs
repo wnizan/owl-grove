@@ -366,6 +366,40 @@ await scenario('owls on the board come alive: each blinks, tilts or looks aside 
   check(/^assets\/owls\/\d+-1\.webp$/.test(r.lid), 'a blink shows the closed-eyes picture of the owl in use: ' + r.lid);
 });
 
+await scenario('the owl above the board never covers the rules, on any phone height', async () => {
+  await open(base, { clear: true });
+  await run(`await closeGifts();$('h-car').click();await sleep(400);if(!$('tut').hidden)$('tut-skip').click();await sleep(1500)`);
+  const bad = []; let seen = 0;
+  for (const [w, h] of [[320, 568], [320, 640], [360, 740], [360, 800], [390, 844], [412, 783], [412, 915], [768, 1024]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await sleep(500);
+    const r = await run(`const p=$('pal'),a=p.getBoundingClientRect(),c=getComputedStyle(p),t=$('rstrip');
+      return{on:c.display!=='none'&&c.visibility!=='hidden',strip:!t.hidden&&t.offsetHeight>0,cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth)),fits:document.querySelector('.ctrl').getBoundingClientRect().bottom<=innerHeight,over:t.getBoundingClientRect().bottom-(a.top+a.height*.125)}`);
+    if (r.on) seen++;
+    if (!r.strip || r.cut > 0 || !r.fits || (r.on && r.over > 0)) bad.push(`${w}x${h} ${JSON.stringify(r)}`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  check(!bad.length, 'covered or cut on ' + bad.join(', '));
+  check(seen >= 4, 'the owl is still there on ordinary phones: ' + seen);
+});
+
+await scenario('double tap: understood even when the phone is busy; two slow taps are still two taps', async () => {
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await open(base, { clear: true });
+  const touch = async (p, gap) => { const sent = []; for (let i = 0; i < 2; i++) { sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] })); await sleep(20); sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })); await sleep(gap); } await Promise.all(sent); await sleep(300); };
+  const busy = sel => `document.querySelector('${sel}').addEventListener('pointerup',()=>{const t=performance.now();while(performance.now()-t<600);},{once:true});`; // the page is stuck right after the first tap
+  const mid = `const mid=e=>{const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};`;
+  const t = await run(`${mid}await closeGifts();$('h-car').click();await sleep(700);${busy('#tut-b')}return mid(document.querySelector('#tut-b .c[data-i="0"]'))`);
+  await touch(t, 90);
+  const tut = await run(`const m=$('tut-fb').textContent;$('tut-skip').click();await sleep(900);return m`);
+  check(/לא יכול לשבת/.test(tut), 'the tutorial took it as a double tap: ' + tut);
+  const b = await run(`${mid}const {sol}=solveScreen();${busy('#board')}return{k:sol[0],j:sol[1],p:mid(cellsEl()[sol[0]]),q:mid(cellsEl()[sol[1]])}`);
+  await touch(b.p, 90);
+  check(await run(`return v(${b.k})`) === 'o', 'the board seated an owl');
+  await touch(b.q, 450);
+  check(await run(`return v(${b.j})`) !== 'o', 'two slow taps do not seat an owl');
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+});
+
 /* ---------- report ---------- */
 ws.close(); browser.kill(); server.close();
 await sleep(300); await rm(profile, { recursive: true, force: true }).catch(() => {});
