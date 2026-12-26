@@ -125,13 +125,17 @@ try {
   await tapOn('#h-car'); check('the tutorial opens', await js(`return !$('tut').hidden`)); d.shot('3-tutorial');
   check('the tutorial buttons are in sight', await js(`return $('tut-skip').getBoundingClientRect().bottom<=innerHeight`));
   // PROBE
-  const probe = async (name, sel, gap, look) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)}),v=visualViewport,m=mid(e);window.__p=[];const t0=performance.now();if(!window.__pl){__pl=1;for(const t of ['touchstart','touchend','touchcancel','pointerdown','pointerup','pointercancel','click','dblclick','gesturestart'])addEventListener(t,e=>__p.push(t+'@'+Math.round(e.timeStamp)),{capture:true,passive:true})}return[(m[0]-v.offsetLeft)*v.scale,(m[1]-v.offsetTop)*v.scale]`);
-    if (gap) await d.two(p[0], p[1], gap); else await d.touch(p[0], p[1], 2); await sleep(2000);
-    console.log('PROBE', name, JSON.stringify(await js(`return{got:${look},scale:visualViewport.scale,ev:__p.join(' ')}`))); };
+  const names = "['touchstart','touchend','touchcancel','pointerdown','pointerup','pointercancel','click','dblclick']";
+  const probe = async (name, sel, gap, look) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)}),v=visualViewport,m=mid(e);window.__p=[];if(!window.__pl){__pl=1;for(const t of ${names})addEventListener(t,e=>__p.push([t,Math.round(e.timeStamp)]),{capture:true,passive:true})}return[(m[0]-v.offsetLeft)*v.scale,(m[1]-v.offsetTop)*v.scale]`);
+    if (gap) await d.two(p[0], p[1], gap); else await d.touch(p[0], p[1], 2); await sleep(1500);
+    console.log('PROBE', name, JSON.stringify(await js(`const t0=__p[0]?.[1];return{got:${look},scale:visualViewport.scale,ev:__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')}`))); };
   const css = async v => js(`document.documentElement.style.touchAction='${v}'`);
-  if (platform === 'ios') { const owls = `document.querySelectorAll('#tut-b svg.o').length`, c = i => `#tut-b .c.tf:nth-of-type(n)`;
-    const pick = i => js(`document.querySelectorAll('#tut-b .c.tf').forEach((x,k)=>x.id='tf'+k)`);
-    await pick(); await css('manipulation'); await probe('tutorial, manipulation, 0.12', '#tf0', .12, `$('tut-b').innerHTML.length+' '+$('tut-fb').textContent`); await css(''); await pick(); await probe('tutorial, as is, 0.12', '#tf1', .12, `$('tut-b').innerHTML.length+' '+$('tut-fb').textContent`); await sleep(600); d.shot('3b-probe'); }
+  if (platform === 'ios') { // a bare square over the game: does a second touch arrive at all?
+    const square = (how, stop) => js(`$('sq')?.remove();const q=document.createElement('div');q.id='sq';q.style.cssText='position:fixed;left:40px;top:100px;width:290px;height:290px;z-index:99999;background:#8cf;${how}';if(${!!stop})q.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});document.body.append(q)`);
+    for (const [name, how, stop] of [['stopped', 'touch-action:none', 1], ['none', 'touch-action:none', 0], ['manipulation', 'touch-action:manipulation', 0], ['nothing', '', 0]]) {
+      await square(how, stop); for (const g of [0, .05, .12, .2, .3, .45]) await probe('square ' + name + ' ' + g, '#sq', g, '0'); }
+    await js(`$('sq').remove()`); await js(`document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'`); await sleep(1000); await js(`document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,viewport-fit=cover'`); await sleep(1000);
+    console.log('PROBE scale after', await js('return visualViewport.scale')); }
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
   check('level 1 opens and the board fits the screen', b.view === 'game' && b.n === 25 && b.fits, b);
