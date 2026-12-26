@@ -1,0 +1,65 @@
+# Plays the published game on an Android emulator and an iPhone simulator. Started by hand, or by a push to the branch that develops it.
+name: Simulators
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: The address to test, default: 'https://wnizan.github.io/owl-grove/' }
+  push:
+    branches: [claude/project-thread-69rttc]
+permissions:
+  contents: read
+env:
+  GAME_URL: ${{ inputs.url || 'https://wnizan.github.io/owl-grove/' }}
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: node tests/simulators/run.mjs android "$GAME_URL" results/android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: results }
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Start an iPhone
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          sudo safaridriver --enable
+      - run: node tests/simulators/run.mjs ios "$GAME_URL" results/ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios, path: results }
+  save:
+    if: always() && github.ref != 'refs/heads/main'
+    needs: [android, iphone]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: simulator-results, merge-multiple: true }
+      - name: Keep the pictures on this branch
+        run: |
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add simulator-results && git commit -m "Simulator results" && git push
