@@ -74,7 +74,8 @@ async function ios() {
   const line = createServer((q, a) => { a.setHeader('access-control-allow-origin', '*');
     if (q.url !== '/ask') { let t = ''; q.on('data', d => t += d); q.on('end', () => { a.end(); const m = JSON.parse(t); answers.get(m.id)?.(m); answers.delete(m.id); }); return; }
     const give = () => { waiting = null; clearTimeout(timer); a.end(JSON.stringify(asks.shift() || null)); }, timer = setTimeout(give, 5000);
-    waiting = give; if (asks.length) give(); });
+    waiting = give; if (asks.length) give();
+    a.on('close', () => { if (waiting === give) { waiting = null; clearTimeout(timer); } }); }); // the page went away while it waited
   await new Promise(r => line.listen(8081, '127.0.0.1', r));
   const js = async (body, ms = 40000) => { const id = ++n, r = await new Promise((ok, no) => { const t = setTimeout(() => { answers.delete(id); no(new Error('no answer from the page to: ' + body.slice(-120))); }, ms);
     answers.set(id, m => { clearTimeout(t); ok(m); }); asks.push({ id, body }); waiting?.(); }); if (r.e) throw new Error(r.e); return r.v; };
@@ -107,7 +108,8 @@ async function ios() {
   };
 }
 
-const HELP = `const $=id=>document.getElementById(id),cs=()=>[...document.querySelectorAll('#board .c')],mid=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+const HELP = `const $=id=>document.getElementById(id),cs=()=>[...document.querySelectorAll('#board .c')],mid=e=>{const r=e.getBoundingClientRect(),p=[r.left+r.width/2,r.top+r.height/2],z=+(e.closest('[style*=zoom]')?.style.zoom||1),on=q=>e.contains(document.elementFromPoint(q[0],q[1]));
+if(z!==1&&!on(p)){const q=p.map(v=>v*z);if(on(q))return q}return p}; // Safari gives places inside a zoomed box as if it were not zoomed
 const sol=()=>{const c=cs(),n=Math.round(Math.sqrt(c.length)),co=c.map(x=>x.style.getPropertyValue('--f')),ids=[...new Set(co)],reg=co.map(x=>ids.indexOf(x));let s=null;const uc=[],ur=[],cur=[];const go=i=>{if(i===n){s=cur.map((x,i)=>i*n+x);return true}for(let x=0;x<n;x++){const g=reg[i*n+x];if(uc[x]||ur[g]||(i&&Math.abs(cur[i-1]-x)<2))continue;uc[x]=ur[g]=1;cur[i]=x;if(go(i+1))return true;uc[x]=ur[g]=0}return false};go(0);return s};`;
 let failed = false, pageEvents = null;
 setTimeout(() => { check('the run finished in time', false); report.stop?.(); process.exit(1); }, 14 * 60000).unref();
@@ -162,7 +164,7 @@ try {
     for (const k of s.slice(1)) await seat(k);
     check('every double tap was understood the first time', !lost.length, { lost });
     check('no accidental page zoom', await js(`return visualViewport.scale`) === 1);
-    won = Date.now(); await sleep(4500); let w; for (let i = 0; i < 6 && !w?.go; i++) { if (i) await sleep(1500); w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`); } // the button slides in
+    won = Date.now(); await sleep(4500); let w; for (let i = 0; i < 8 && !w?.go; i++) { if (i) await sleep(1500); w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`); } // the button slides in
     d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w);
     if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');
     check('leaving the win screen goes home, to level 2', await js(`return document.body.dataset.v==='home'&&/2/.test($('hc-t').textContent)`));

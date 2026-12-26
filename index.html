@@ -1168,7 +1168,8 @@ const FX={ps:[],run:false,
       else{x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillRect(-p.s/2,-p.s*.3*Math.abs(Math.cos(p.life*.15)),p.s,p.s*.6*Math.abs(Math.cos(p.life*.15))+1);x.restore()}}
     x.globalAlpha=1;if(this.ps.length)requestAnimationFrame(step);else{this.run=false;x.clearRect(0,0,innerWidth,innerHeight)}};requestAnimationFrame(step)}
 };
-const at=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+// the middle of an element on the screen. The win box may be zoomed, and Safari gives places inside it as if it were not
+const at=el=>{const r=el.getBoundingClientRect(),w=el.closest('.wbox'),z=+w?.style.zoom||1,k=z!==1&&Math.abs(w.getBoundingClientRect().width-w.offsetWidth)<1?z:1;return[(r.left+r.width/2)*k,(r.top+r.height/2)*k]};
 function flash(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 
 /* colours: pick the arrangement where neighbouring regions have the most different hues */
