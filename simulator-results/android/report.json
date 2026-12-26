@@ -1,0 +1,11 @@
+{
+ "platform": "android",
+ "url": "https://wnizan.github.io/owl-grove/",
+ "checks": [
+  {
+   "name": "the run finished",
+   "ok": false,
+   "info": "Error: Chrome did not open the game\n    at Object.android (file:///home/runner/work/owl-grove-dev/owl-grove-dev/tests/simulators/run.mjs:23:95)\n    at async file:///home/runner/work/owl-grove-dev/owl-grove-dev/tests/simulators/run.mjs:66:13"
+  }
+ ]
+}
