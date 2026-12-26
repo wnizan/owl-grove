@@ -12,8 +12,8 @@
 @end
 
 @implementation TwoTaps
-+ (void)at:(CGPoint)p gap:(double)gap {
-  __block int done = 0;
++ (void)at:(CGPoint)q gap:(double)gap dx:(double)dx {
+  __block int done = 0; __block CGPoint p = q;
   void (^touch)(void) = ^{
     id path = [[NSClassFromString(@"XCPointerEventPath") alloc] initForTouchAtPoint:p offset:0];
     [path liftUpAtOffset:0.05];
@@ -23,6 +23,7 @@
   };
   touch();
   [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05 + gap]];
+  p.x += dx;
   touch();
   for (int i = 0; i < 200 && done < 2; i++) [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
 }

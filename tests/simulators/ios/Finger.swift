@@ -15,6 +15,21 @@ final class Finger: XCTestCase {
         return out
     }
 
+    func testControl() {
+        let app = XCUIApplication(bundleIdentifier: "dev.owlgrove.Host"); app.launch(); Thread.sleep(forTimeInterval: 4)
+        let glass = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
+        var n = app.staticTexts["native"].label, w = app.staticTexts["web"].label
+        for (name, y) in [("native", 120.0), ("web", 300.0)] {
+            for gap in [-1.0, 0.03, 0.08, 0.12, 0.2, 0.3] { for dx in [0.0, 12.0] {
+                if gap < 0 { glass.withOffset(CGVector(dx: 180 + dx, dy: y)).doubleTap() } else { TwoTaps.at(CGPoint(x: 180, y: y), gap: gap, dx: dx) }
+                Thread.sleep(forTimeInterval: 1.2)
+                let n2 = app.staticTexts["native"].label, w2 = app.staticTexts["web"].label
+                print("CONTROL", name, gap < 0 ? "doubleTap()" : "gap \(gap)", "dx \(dx)", "| native:", n2.dropFirst(n.count), "| web:", w2.dropFirst(w.count))
+                n = n2; w = w2
+            } }
+        }
+    }
+
     func testTouch() {
         // the glass belongs to the system, so a point there is a point on the screen, whatever app is in front
         let glass = XCUIApplication(bundleIdentifier: "com.apple.springboard").coordinate(withNormalizedOffset: .zero)
@@ -27,7 +42,7 @@ final class Finger: XCTestCase {
             said = "waiting"
             guard let x = m["x"] as? Double, let y = m["y"] as? Double else { continue }
             let p = glass.withOffset(CGVector(dx: x, dy: y))
-            if let hold = m["hold"] as? Double { p.press(forDuration: hold) } else if m["times"] as? Double == 2 { TwoTaps.at(CGPoint(x: x, y: y), gap: m["gap"] as? Double ?? 0.12) } else { p.tap() }
+            if let hold = m["hold"] as? Double { p.press(forDuration: hold) } else if m["times"] as? Double == 2 { TwoTaps.at(CGPoint(x: x, y: y), gap: m["gap"] as? Double ?? 0.12, dx: 0) } else { p.tap() }
             said = "done"
         }
     }

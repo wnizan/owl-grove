@@ -52,6 +52,7 @@ jobs:
           which xcodegen || brew install xcodegen
           (cd tests/simulators/ios && xcodegen generate)
           xcodebuild build-for-testing -quiet -project tests/simulators/ios/Finger.xcodeproj -scheme Finger -destination "id=$UDID" -derivedDataPath finger-build
+          xcodebuild test-without-building -project tests/simulators/ios/Finger.xcodeproj -scheme Finger -destination "id=$UDID" -derivedDataPath finger-build -only-testing:Finger/Finger/testControl > control.txt 2>&1 || tail -40 control.txt; grep CONTROL control.txt || true
           open -a Simulator; xcrun simctl openurl "$UDID" https://example.com || true; sleep 45 # Safari's first start is slow
       - run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}"
       - uses: actions/upload-artifact@v4

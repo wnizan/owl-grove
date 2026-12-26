@@ -82,7 +82,7 @@ async function ios() {
   const finger = createServer((q, a) => { let t = ''; q.on('data', d => t += d); q.on('end', () => { if (t === 'ready') ready(); if (t === 'done') felt?.();
     const say = m => { hand = null; clearTimeout(timer); a.end(JSON.stringify(m)); }, timer = setTimeout(say, 15000, { idle: 1 }); hand = say; }); });
   await new Promise(r => finger.listen(8082, '127.0.0.1', r));
-  const test = spawn('xcodebuild', ['test-without-building', '-project', 'tests/simulators/ios/Finger.xcodeproj', '-scheme', 'Finger', '-destination', `id=${udid}`, '-derivedDataPath', 'finger-build']);
+  const test = spawn('xcodebuild', ['test-without-building', '-project', 'tests/simulators/ios/Finger.xcodeproj', '-scheme', 'Finger', '-destination', `id=${udid}`, '-derivedDataPath', 'finger-build', '-only-testing:Finger/Finger/testTouch']);
   for (const o of [test.stdout, test.stderr]) o.on('data', d => { log.push(String(d)); if (log.length > 60) log.shift(); });
   report.stop = () => { hand?.({ stop: 1 }); test.kill(); };
   const late = async (p, ms, what) => { let t; try { return await Promise.race([p, new Promise((_, no) => { t = setTimeout(() => { console.log(log.join('').slice(-3000)); no(new Error(what)); }, ms); })]); } finally { clearTimeout(t); } };

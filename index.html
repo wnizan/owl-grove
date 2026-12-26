@@ -1647,6 +1647,8 @@ B.addEventListener('pointermove',e=>{
 B.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.moved)save();else tap(d.s,e.timeStamp)});
 B.addEventListener('pointercancel',()=>{if(drag&&drag.moved)save();drag=null});
 B.addEventListener('contextmenu',e=>e.preventDefault());
+// Safari can overlook the board's touch-action (WebKit bug 218015) and enlarge the page on a double tap
+for(const t of['touchstart','touchend'])B.addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 B.addEventListener('click',e=>{if(e.detail!==0)return;const el=e.target.closest('.c');if(el)tap(+el.dataset.i,e.timeStamp)});
 B.addEventListener('keydown',e=>{
   const el=e.target.closest('.c');if(!el)return;const k=+el.dataset.i,n=P.n,x=k%n;
