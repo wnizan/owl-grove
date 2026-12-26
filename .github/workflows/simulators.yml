@@ -46,6 +46,7 @@ jobs:
           echo "SIM_UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           sudo safaridriver --enable
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true # these machines draw without a graphics card
           open -a Simulator; xcrun simctl openurl "$UDID" https://example.com || true; sleep 45 # Safari's first start is slow; the driver gives up on it
       - run: node tests/simulators/run.mjs ios "$GAME_URL" results/ios
       - uses: actions/upload-artifact@v4
