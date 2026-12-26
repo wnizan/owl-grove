@@ -37,7 +37,7 @@ jobs:
     # two kinds of Macs, because either kind can have none free for a long time
     strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,9 +52,13 @@ jobs:
           which xcodegen || brew install xcodegen
           (cd tests/simulators/ios && xcodegen generate)
           xcodebuild build-for-testing -quiet -project tests/simulators/ios/Finger.xcodeproj -scheme Finger -destination "id=$UDID" -derivedDataPath finger-build
-          xcodebuild test-without-building -project tests/simulators/ios/Finger.xcodeproj -scheme Finger -destination "id=$UDID" -derivedDataPath finger-build -only-testing:Finger/Finger/testControl > control.txt 2>&1 || tail -40 control.txt; grep CONTROL control.txt || true
           open -a Simulator; xcrun simctl openurl "$UDID" https://example.com || true; sleep 45 # Safari's first start is slow
-      - run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}"
+      - name: Play in Safari
+        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}/safari"
+      - name: Play in a web view, as an app
+        if: ${{ !cancelled() }}
+        env: { PLAY_IN: app }
+        run: node tests/simulators/run.mjs ios "$GAME_URL" "results/ios-${{ matrix.mac }}/app"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'ios-${{ matrix.mac }}', path: results }

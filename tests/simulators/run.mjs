@@ -13,6 +13,7 @@ const ASK = `<script>window.__err=[];addEventListener('error',e=>__err.push(e.me
 if (where === 'local') {
   const root = join(dirname(fileURLToPath(import.meta.url)), '../..'), T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
   server = createServer((q, a) => { const f = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^([/\\]|\.\.)+/, '') || 'index.html';
+    if (f === 'plain.html') return a.writeHead(200, { 'content-type': T['.html'] }).end(`<meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0;background:#8cf;height:400px;touch-action:none'><p>plain</p><script>window.__p=[];for(const t of ['touchstart','touchend','pointerdown','pointerup','click','dblclick'])addEventListener(t,e=>{__p.push([t,Math.round(e.timeStamp)]);if(t.startsWith('touch'))e.preventDefault()},{passive:false})</script>${ASK}</body>`); // PROBE
     try { let b = readFileSync(join(root, f)); if (f === 'index.html' && platform === 'ios') b = b.toString().replace('</body>', () => ASK + '</body>'); a.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' }).end(b); } catch { a.writeHead(404).end(); } });
   await new Promise(r => server.listen(8080, '127.0.0.1', r)); url = 'http://localhost:8080/';
 }
@@ -69,7 +70,7 @@ async function android() {
 // simulator's glass, and a few lines added to the served page run this script's questions and send the answers to port 8081.
 async function ios() {
   if (!server) throw new Error('on iPhone only the files of a checkout can be played (url "local")');
-  const udid = process.env.SIM_UDID, asks = [], answers = new Map(); let n = 0, waiting = null;
+  const inApp = process.env.PLAY_IN === 'app', udid = process.env.SIM_UDID, asks = [], answers = new Map(); let n = 0, waiting = null;
   const line = createServer((q, a) => { a.setHeader('access-control-allow-origin', '*');
     if (q.url !== '/ask') { let t = ''; q.on('data', d => t += d); q.on('end', () => { a.end(); const m = JSON.parse(t); answers.get(m.id)?.(m); answers.delete(m.id); }); return; }
     const give = () => { waiting = null; clearTimeout(timer); a.end(JSON.stringify(asks.shift() || null)); }, timer = setTimeout(give, 5000);
@@ -82,13 +83,13 @@ async function ios() {
   const finger = createServer((q, a) => { let t = ''; q.on('data', d => t += d); q.on('end', () => { if (t === 'ready') ready(); if (t === 'done') felt?.();
     const say = m => { hand = null; clearTimeout(timer); a.end(JSON.stringify(m)); }, timer = setTimeout(say, 15000, { idle: 1 }); hand = say; }); });
   await new Promise(r => finger.listen(8082, '127.0.0.1', r));
-  const test = spawn('xcodebuild', ['test-without-building', '-project', 'tests/simulators/ios/Finger.xcodeproj', '-scheme', 'Finger', '-destination', `id=${udid}`, '-derivedDataPath', 'finger-build', '-only-testing:Finger/Finger/testTouch']);
+  const test = spawn('xcodebuild', ['test-without-building', '-project', 'tests/simulators/ios/Finger.xcodeproj', '-scheme', 'Finger', '-destination', `id=${udid}`, '-derivedDataPath', 'finger-build', '-only-testing:Finger/Finger/testTouch'], { env: { ...process.env, TEST_RUNNER_PLAY_IN: inApp ? 'app' : 'safari' } });
   for (const o of [test.stdout, test.stderr]) o.on('data', d => { log.push(String(d)); if (log.length > 60) log.shift(); });
   report.stop = () => { hand?.({ stop: 1 }); test.kill(); };
   const late = async (p, ms, what) => { let t; try { return await Promise.race([p, new Promise((_, no) => { t = setTimeout(() => { console.log(log.join('').slice(-3000)); no(new Error(what)); }, ms); })]); } finally { clearTimeout(t); } };
   const poke = async m => { for (let i = 0; i < 400 && !hand; i++) await sleep(50); if (!hand) throw new Error('the finger is away'); const f = new Promise(r => felt = r); hand(m); await late(f, 60000, 'the finger did not come back'); };
   await late(up, 300000, 'the finger did not start');
-  sh('xcrun', 'simctl', 'openurl', udid, url);
+  if (!inApp) sh('xcrun', 'simctl', 'openurl', udid, url); // the app opens the game by itself
   await js('return 1', 90000); await sleep(5000);
   // where the page starts on the glass: the page swallows these first touches and says where it felt them
   await js(`window.__cal=null;window.__swallow=e=>{if(e.type==='pointerdown')__cal=[e.clientX,e.clientY];e.stopImmediatePropagation();e.preventDefault()};for(const t of ['pointerdown','pointerup','click'])addEventListener(t,__swallow,true)`);
@@ -98,7 +99,7 @@ async function ios() {
   const dx = 150 - cal[0], dy = 200 - cal[1]; report.offset = [dx, dy];
   return {
     js, slow: true,
-    touch: async (x, y, times = 1, gap = .12) => { await poke({ x: x + dx, y: y + dy, times, gap }); },
+    touch: async (x, y, times = 1, how) => { await poke({ x: x + dx, y: y + dy, times, how }); },
     hold: async (x, y) => { await poke({ x: x + dx, y: y + dy, hold: 1.5 }); },
     shot: k => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${k}.png`); },
     offline: unplug, reload: async () => { await js(`setTimeout(()=>location.reload(),300)`); await sleep(7000); },
@@ -129,10 +130,10 @@ try {
   await tapOn('#h-car'); check('the tutorial opens', await js(`return !$('tut').hidden`)); d.shot('3-tutorial');
   check('the tutorial buttons are in sight', await js(`return $('tut-skip').getBoundingClientRect().bottom<=innerHeight`));
   // PROBE
+  const twice = async (name, x, y) => { for (const how of ['glass', 'app', 'web']) for (let i = 0; i < 2; i++) { await d.js('__p.length=0'); await d.touch(x, y, 2, how); await sleep(1500); console.log('PROBE', name, how, await d.js(`const t0=__p[0]?.[1];return visualViewport.scale+' '+__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')`)); } };
   if (platform === 'ios') {
     await js(`const q=document.createElement('div');q.id='sq';q.style.cssText='position:fixed;left:40px;top:100px;width:290px;height:290px;z-index:99999;background:#8cf;touch-action:none';for(const t of ['pointerdown','pointerup','pointercancel','click','dblclick'])q.addEventListener(t,e=>__p.push([t,Math.round(e.timeStamp)]));window.__p=[];document.body.append(q)`);
-    for (const g of [0.02, .06, .12, .2, .3, .45]) { await js('__p.length=0'); await d.touch(185, 245, 2, g); await sleep(1500); console.log('PROBE square', g, await js(`const t0=__p[0]?.[1];return visualViewport.scale+' '+__p.map(([t,n])=>t+' +'+(n-t0)).join(', ')`)); }
-    await js(`$('sq').remove()`); }
+    await twice('square over the game', 185, 245); await js(`$('sq').remove()`); }
   await tapOn('#tut-b .c.tf', 2); check('a double tap in the tutorial does not enlarge the page', await js(`return visualViewport.scale`) === 1); d.shot('3b-tutorial');
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
@@ -159,6 +160,7 @@ try {
   await tapOn('#h-path'); await sleep(1500); d.shot('8-map'); check('the map opens', await js(`return !$('pathv').hidden`)); if (d.back) d.back(); else await tapOn('#pback'); await sleep(900);
   await tapOn('#h-alb'); await sleep(1200); d.shot('9-collection'); check('the collection opens', await js(`return !$('album').hidden`)); if (d.back) d.back(); else await tapOn('#aback'); await sleep(900);
   check('and closes back to the home screen', await js(`return $('album').hidden&&$('pathv').hidden&&document.body.dataset.v==='home'`));
+  if (platform === 'ios') { await d.js(`setTimeout(()=>location.href='/plain.html',200)`); await sleep(5000); await twice('plain page', 185, 245); d.shot('11-plain'); await d.js(`setTimeout(()=>location.href='/',200)`); await sleep(7000); } // PROBE
   if (platform === 'ios' && !server) report.note = 'offline was not tried';
   else if (await js(`return !navigator.serviceWorker`)) report.note = 'this browser session has no offline storage';
   else {
@@ -170,7 +172,7 @@ try {
     await d.offline(true); await d.reload();
     const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && /2/.test(o.level), o); if (platform === 'android') await d.offline(false);
   }
-  if (platform === 'ios') { const e = await js('return __err'); if (e.length) report.errors = e; }
+  if (platform === 'ios') { const e = await js('return window.__err'); if (e.length) report.errors = e; }
   check('no errors in the page', !report.errors, report.errors);
 } catch (e) { check('the run finished', false, String(e.stack || e)); }
 if (server) report.url = 'the files of this checkout';
