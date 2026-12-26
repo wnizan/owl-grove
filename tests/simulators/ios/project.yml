@@ -4,6 +4,6 @@ options: { bundleIdPrefix: dev.owlgrove }
 settings: { SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: "YES", IPHONEOS_DEPLOYMENT_TARGET: "17.0" }
 targets:
   Host: { type: application, platform: iOS, sources: [Host] }
-  Finger: { type: bundle.ui-testing, platform: iOS, sources: [Finger.swift], dependencies: [{ target: Host }] }
+  Finger: { type: bundle.ui-testing, platform: iOS, sources: [Finger.swift, TwoTaps.h, TwoTaps.m], settings: { SWIFT_OBJC_BRIDGING_HEADER: TwoTaps.h }, dependencies: [{ target: Host }] }
 schemes:
   Finger: { build: { targets: { Host: all, Finger: [test] } }, test: { targets: [Finger] } }

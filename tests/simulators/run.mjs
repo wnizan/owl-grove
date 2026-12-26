@@ -94,6 +94,7 @@ async function ios() {
   return {
     js, slow: true,
     touch: async (x, y, times = 1) => { await poke({ x: x + dx, y: y + dy, times }); },
+    two: async (x, y, gap) => { await poke({ x: x + dx, y: y + dy, times: 2, gap }); },
     hold: async (x, y) => { await poke({ x: x + dx, y: y + dy, hold: 1.5 }); },
     shot: k => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${k}.png`); },
     offline: unplug, reload: async () => { await js(`setTimeout(()=>location.reload(),300)`); await sleep(7000); },
@@ -123,6 +124,14 @@ try {
     check('a long press selects no words', await js(`return !String(getSelection())&&document.body.dataset.v==='home'&&$('tut').hidden`)); }
   await tapOn('#h-car'); check('the tutorial opens', await js(`return !$('tut').hidden`)); d.shot('3-tutorial');
   check('the tutorial buttons are in sight', await js(`return $('tut-skip').getBoundingClientRect().bottom<=innerHeight`));
+  // PROBE
+  const probe = async (name, sel, gap, look) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)}),v=visualViewport,m=mid(e);window.__p=[];const t0=performance.now();if(!window.__pl){__pl=1;for(const t of ['touchstart','touchend','touchcancel','pointerdown','pointerup','pointercancel','click','dblclick','gesturestart'])addEventListener(t,e=>__p.push(t+'@'+Math.round(e.timeStamp)),{capture:true,passive:true})}return[(m[0]-v.offsetLeft)*v.scale,(m[1]-v.offsetTop)*v.scale]`);
+    if (gap) await d.two(p[0], p[1], gap); else await d.touch(p[0], p[1], 2); await sleep(2000);
+    console.log('PROBE', name, JSON.stringify(await js(`return{got:${look},scale:visualViewport.scale,ev:__p.join(' ')}`))); };
+  const css = async v => js(`document.documentElement.style.touchAction='${v}'`);
+  if (platform === 'ios') { const owls = `document.querySelectorAll('#tut-b svg.o').length`, c = i => `#tut-b .c.tf:nth-of-type(n)`;
+    const pick = i => js(`document.querySelectorAll('#tut-b .c.tf').forEach((x,k)=>x.id='tf'+k)`);
+    await pick(); await css('manipulation'); await probe('tutorial, manipulation, 0.12', '#tf0', .12, `$('tut-b').innerHTML.length+' '+$('tut-fb').textContent`); await css(''); await pick(); await probe('tutorial, as is, 0.12', '#tf1', .12, `$('tut-b').innerHTML.length+' '+$('tut-fb').textContent`); await sleep(600); d.shot('3b-probe'); }
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
   check('level 1 opens and the board fits the screen', b.view === 'game' && b.n === 25 && b.fits, b);
@@ -135,12 +144,19 @@ try {
   await tapOn('#hintx'); check('the "mark ×" card opens', await js(`return !$('hxc').hidden`)); d.shot('5-hint');
   if (d.back) { d.back(); await sleep(900); check('the phone back button closes only the card', await js(`return $('hxc').hidden&&document.body.dataset.v==='game'`)); } else await tapOn('#hxno');
   const s = await js(`return sol()`);
+  if (platform === 'ios') { // PROBE
+    const at = k => `cs()[${k}].dataset.v`;
+    const all = async (name, ks) => { await probe(name + ', own double tap', cell(ks[0]), 0, at(ks[0])); await probe(name + ', 0.12', cell(ks[1]), .12, at(ks[1])); await probe(name + ', 0.2', cell(ks[2]), .2, at(ks[2])); };
+    const free = await js(`const s=sol();return cs().map((_,k)=>k).filter(k=>!s.includes(k))`);
+    await js(`window.__stop=e=>e.preventDefault();$('board').addEventListener('touchstart',__stop,{passive:false})`); await all('touchstart stopped', s);
+    await js(`$('board').removeEventListener('touchstart',__stop)`); await css('manipulation'); await all('html manipulation', [s[3], s[4], s[3]]);
+    await css(''); await all('as is', [free[0], free[3], free[6]]); d.shot('6b-probe'); }
   const lost = []; const seat = async k => { for (let i = 0; i < 3; i++) { await tapOn(cell(k), 2); if (await js(`return cs()[${k}].dataset.v`) === 'o') return; lost.push(k); } };
   await tapOn(cell(s[0]), 2); check('a double tap places an owl', await js(`return cs()[${s[0]}].dataset.v`) === 'o');
   check('no accidental page zoom', await js(`return visualViewport.scale`) === 1); d.shot('6-first-owl');
   for (const k of s.slice(1)) await seat(k);
   check('every double tap was understood the first time', !lost.length, { lost });
-  await sleep(4500); const w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`);
+  const won = Date.now(); await sleep(4500); const w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight}`);
   d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w);
   if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');
   check('leaving the win screen goes home, to level 2', await js(`return document.body.dataset.v==='home'&&/2/.test($('hc-t').textContent)`));
@@ -152,6 +168,9 @@ try {
   else {
     if (server) await js(`await navigator.serviceWorker.register('sw.js')`); // the game itself does this only on its https address
     const k = await js(`return Promise.race([navigator.serviceWorker.ready.then(async()=>(await caches.keys()).join()),new Promise(r=>setTimeout(r,15000,''))])`); check('offline copy is ready', /owl-grove/.test(k), k);
+    // Chrome puts localStorage on the disk about once a minute. The emulator sometimes kills Chrome here (its Play services die and
+    // take it along), and then the last minute is lost whatever the game does. So: let the save reach the disk first.
+    if (platform === 'android') await sleep(Math.max(0, 70000 - (Date.now() - won)));
     await d.offline(true); await d.reload();
     const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && /2/.test(o.level), o); if (platform === 'android') await d.offline(false);
   }
