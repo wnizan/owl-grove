@@ -1,10 +1,21 @@
 // Plays the published game on a phone simulator with real touches, and saves pictures and a report.
-//   node tests/simulators/run.mjs android|ios <url> <out-dir>
+//   node tests/simulators/run.mjs android|ios <url> <out-dir>     (url "local" plays the files of this checkout)
 // Android: Chrome in the emulator, driven over the DevTools protocol (adb). iOS: Safari in the simulator, driven by safaridriver.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join, extname, normalize, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const [, , platform, url, out] = process.argv;
+const [, , platform, where, out] = process.argv;
+let url = where, server = null;
+if (where === 'local') {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '../..'), T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+  server = createServer((q, a) => { const f = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^([/\\]|\.\.)+/, '') || 'index.html';
+    try { const b = readFileSync(join(root, f)); a.writeHead(200, { 'content-type': T[extname(f)] || 'application/octet-stream' }).end(b); } catch { a.writeHead(404).end(); } });
+  await new Promise(r => server.listen(8080, '127.0.0.1', r)); url = 'http://localhost:8080/';
+}
+const unplug = async () => { if (server) { server.closeAllConnections(); await new Promise(r => server.close(r)); } };
 mkdirSync(out, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sh = (cmd, ...args) => execFileSync(cmd, args, { maxBuffer: 1 << 26 });
@@ -16,10 +27,12 @@ async function android() {
   try { adb('shell', 'pm', 'grant', 'com.android.chrome', 'android.permission.POST_NOTIFICATIONS'); } catch (e) { console.log(String(e)); } // or Chrome opens its own question over the page
   adb('shell', 'am', 'set-debug-app', '--persistent', 'com.android.chrome');
   adb('shell', `echo "chrome --disable-fre --no-default-browser-check --no-first-run --remote-allow-origins=*" > /data/local/tmp/chrome-command-line`);
-  adb('shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main', '-a', 'android.intent.action.VIEW', '-d', url);
+  if (server) adb('reverse', 'tcp:8080', 'tcp:8080');
+  const launch = () => { try { adb('shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main', '-a', 'android.intent.action.VIEW', '-d', url); } catch (e) { console.log(String(e)); } };
+  launch();
   adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote');
   let page;
-  for (let i = 0; i < 90 && !page; i++) { try { page = (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t => t.type === 'page' && t.url.startsWith(url)); } catch {} if (!page) await sleep(1000); }
+  for (let i = 0; i < 150 && !page; i++) { try { page = (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t => t.type === 'page' && t.url.startsWith(url)); } catch {} if (!page) { await sleep(1000); if (i % 25 === 24) launch(); } } // a phone that has just started may drop the first one
   if (!page) { writeFileSync(`${out}/no-page.png`, adb('exec-out', 'screencap', '-p')); throw new Error('Chrome did not open the game'); }
   let ws, id = 0; const wait = new Map();
   const connect = async () => { ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
@@ -35,8 +48,8 @@ async function android() {
       sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })); await sleep(30); sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })); await sleep(80); } await Promise.all(sent); },
     shot: n => writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')),
     back: () => adb('shell', 'input', 'keyevent', '4'),
-    offline: async on => { adb('shell', 'svc', 'wifi', on ? 'disable' : 'enable'); adb('shell', 'svc', 'data', on ? 'disable' : 'enable'); await sleep(4000); },
-    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); await connect(); await cdp('Runtime.enable'); },
+    offline: async on => { if (on) await unplug(); adb('shell', 'svc', 'wifi', on ? 'disable' : 'enable'); adb('shell', 'svc', 'data', on ? 'disable' : 'enable'); await sleep(4000); },
+    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) throw new Error('the page did not come back'); await connect(); await cdp('Runtime.enable'); },
     info: () => adb('shell', 'getprop', 'ro.build.version.release').toString().trim(),
   };
 }
@@ -55,6 +68,7 @@ async function ios() {
     touch: async (x, y, times = 1) => { const actions = [{ type: 'pointerMove', duration: 0, x: Math.round(x), y: Math.round(y) }]; for (let i = 0; i < times; i++) actions.push({ type: 'pointerDown', button: 0 }, { type: 'pause', duration: 30 }, { type: 'pointerUp', button: 0 }, { type: 'pause', duration: 60 });
       await wd('POST', `${p}/actions`, { actions: [{ type: 'pointer', id: 'f1', parameters: { pointerType: 'touch' }, actions }] }); },
     shot: n => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${n}.png`); },
+    offline: unplug, reload: async () => { await wd('POST', `${p}/refresh`, {}); await sleep(5000); },
     info: () => `${s.capabilities['safari:deviceName'] || ''} ${s.capabilities['safari:platformVersion'] || s.capabilities.browserVersion}`,
   };
 }
@@ -66,7 +80,7 @@ try {
   const d = await ({ android, ios })[platform]();
   const js = b => d.js(HELP + b);
   const tapOn = async (sel, times) => { const p = await js(`const e=document.querySelector(${JSON.stringify(sel)});return e&&e.getClientRects().length?mid(e):null`); if (!p) return false; await d.touch(p[0], p[1], times); await sleep(700); return true; };
-  if (platform === 'ios') { await d.touch(150, 60); await sleep(1500); } // closes Safari's own tip
+  if (platform === 'ios') { d.shot('0-as-opened'); await d.touch(150, 60); await sleep(1500); await d.touch(150, 60); await sleep(1500); } // closes Safari's own tip
   report.device = d.info();
   await sleep(2500);
   const a = await js(`await document.fonts.ready;const s=document.querySelector('script:last-of-type').textContent;return{ver:(document.documentElement.innerHTML.match(/APP_VER='([^']+)/)||[])[1],view:document.body.dataset.v,font:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family).join(),size:[innerWidth,innerHeight,devicePixelRatio],wide:document.documentElement.scrollWidth<=innerWidth+1,ua:navigator.userAgent}`);
@@ -79,6 +93,8 @@ try {
   await tapOn('#tut-skip'); await sleep(900); d.shot('4-board');
   const b = await js(`const r=$('board').getBoundingClientRect();return{view:document.body.dataset.v,n:cs().length,fits:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,bottom:r.bottom}`);
   check('level 1 opens and the board fits the screen', b.view === 'game' && b.n === 25 && b.fits, b);
+  const o = await js(`const q=$('pal').getBoundingClientRect(),t=$('rstrip'),c=getComputedStyle($('pal'));return{shown:c.display!=='none'&&c.visibility!=='hidden',covers:t.getBoundingClientRect().bottom-(q.top+q.height*.125),cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth))}`);
+  check('the owl above the board leaves the rules readable', o.cut <= 0 && (!o.shown || o.covers <= 0), o);
   const first = await js(`const s=sol();return cs().map((_,k)=>k).find(k=>!s.includes(k))`);
   const cell = k => `#board .c[data-i="${k}"]`;
   await tapOn(cell(first)); check('one tap marks ×', await js(`return cs()[${first}].dataset.v`) === 'x');
@@ -98,13 +114,16 @@ try {
   await tapOn('#h-path'); await sleep(1500); d.shot('8-map'); check('the map opens', await js(`return !$('pathv').hidden`)); if (d.back) d.back(); else await tapOn('#pback'); await sleep(900);
   await tapOn('#h-alb'); await sleep(1200); d.shot('9-collection'); check('the collection opens', await js(`return !$('album').hidden`)); if (d.back) d.back(); else await tapOn('#aback'); await sleep(900);
   check('and closes back to the home screen', await js(`return $('album').hidden&&$('pathv').hidden&&document.body.dataset.v==='home'`));
-  if (d.offline) {
-    check('offline copy is ready', await js(`await navigator.serviceWorker.ready;return (await caches.keys()).join()`).then(k => /owl-grove/.test(k) && k));
+  if (platform === 'ios' && !server) report.note = 'offline was not tried';
+  else if (await js(`return !navigator.serviceWorker`)) report.note = 'this browser session has no offline storage';
+  else {
+    const k = await js(`return Promise.race([navigator.serviceWorker.ready.then(async()=>(await caches.keys()).join()),new Promise(r=>setTimeout(r,15000,''))])`); check('offline copy is ready', /owl-grove/.test(k), k);
     await d.offline(true); await d.reload();
-    const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && /2/.test(o.level), o); await d.offline(false);
+    const o = await js(`return{online:navigator.onLine,view:document.body.dataset.v,level:$('hc-t')?.textContent}`); d.shot('10-offline'); check('works without internet, progress kept', o.view === 'home' && /2/.test(o.level), o); if (platform === 'android') await d.offline(false);
   }
   check('no errors in the page', !report.errors, report.errors);
 } catch (e) { check('the run finished', false, String(e.stack || e)); }
+if (server) report.url = 'the files of this checkout';
 report.stop?.(); delete report.stop;
 failed = report.checks.some(c => !c.ok);
 writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));

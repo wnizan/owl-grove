@@ -366,6 +366,22 @@ await scenario('owls on the board come alive: each blinks, tilts or looks aside 
   check(/^assets\/owls\/\d+-1\.webp$/.test(r.lid), 'a blink shows the closed-eyes picture of the owl in use: ' + r.lid);
 });
 
+await scenario('the owl above the board never covers the rules, on any phone height', async () => {
+  await open(base, { clear: true });
+  await run(`await closeGifts();$('h-car').click();await sleep(400);if(!$('tut').hidden)$('tut-skip').click();await sleep(1500)`);
+  const bad = []; let seen = 0;
+  for (const [w, h] of [[320, 568], [320, 640], [360, 740], [360, 800], [390, 844], [412, 783], [412, 915], [768, 1024]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await sleep(500);
+    const r = await run(`const p=$('pal'),a=p.getBoundingClientRect(),c=getComputedStyle(p),t=$('rstrip');
+      return{on:c.display!=='none'&&c.visibility!=='hidden',strip:!t.hidden&&t.offsetHeight>0,cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth)),fits:document.querySelector('.ctrl').getBoundingClientRect().bottom<=innerHeight,over:t.getBoundingClientRect().bottom-(a.top+a.height*.125)}`);
+    if (r.on) seen++;
+    if (!r.strip || r.cut > 0 || !r.fits || (r.on && r.over > 0)) bad.push(`${w}x${h} ${JSON.stringify(r)}`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  check(!bad.length, 'covered or cut on ' + bad.join(', '));
+  check(seen >= 4, 'the owl is still there on ordinary phones: ' + seen);
+});
+
 /* ---------- report ---------- */
 ws.close(); browser.kill(); server.close();
 await sleep(300); await rm(profile, { recursive: true, force: true }).catch(() => {});

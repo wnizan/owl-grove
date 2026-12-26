@@ -1,15 +1,15 @@
-# Plays the published game on an Android emulator and an iPhone simulator. Started by hand, or by a push to the branch that develops it.
+# Plays the game of this checkout (or a published address) on an Android emulator and an iPhone simulator. Started by hand, or by a push to the branch that develops it.
 name: Simulators
 on:
   workflow_dispatch:
     inputs:
-      url: { description: The address to test, default: 'https://wnizan.github.io/owl-grove/' }
+      url: { description: The address to test, default: local }
   push:
     branches: [claude/project-thread-69rttc]
 permissions:
   contents: read
 env:
-  GAME_URL: ${{ inputs.url || 'https://wnizan.github.io/owl-grove/' }}
+  GAME_URL: ${{ inputs.url || 'local' }}
 jobs:
   android:
     runs-on: ubuntu-latest
