@@ -1,0 +1,132 @@
+{
+ "platform": "ios",
+ "url": "the files of this checkout",
+ "checks": [
+  {
+   "name": "the game opens on the home screen",
+   "ok": true,
+   "info": {
+    "ver": "2.4.7",
+    "view": "home",
+    "font": "Fredoka,Fredoka",
+    "size": [
+     375,
+     667,
+     2
+    ],
+    "wide": true,
+    "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"
+   }
+  },
+  {
+   "name": "the font loads",
+   "ok": true
+  },
+  {
+   "name": "no sideways scroll",
+   "ok": true
+  },
+  {
+   "name": "the daily gift is taken by touch",
+   "ok": true
+  },
+  {
+   "name": "a long press selects no words",
+   "ok": true
+  },
+  {
+   "name": "the tutorial opens",
+   "ok": true
+  },
+  {
+   "name": "the tutorial buttons are in sight",
+   "ok": true
+  },
+  {
+   "name": "a double tap in the tutorial does not enlarge the page",
+   "ok": true
+  },
+  {
+   "name": "level 1 opens and the board fits the screen",
+   "ok": true,
+   "info": {
+    "view": "game",
+    "n": 25,
+    "fits": true,
+    "bottom": 540.390625
+   }
+  },
+  {
+   "name": "the owl above the board leaves the rules readable",
+   "ok": true,
+   "info": {
+    "shown": false,
+    "covers": 157,
+    "cut": 0
+   }
+  },
+  {
+   "name": "one tap marks ×",
+   "ok": true
+  },
+  {
+   "name": "another tap erases it",
+   "ok": true
+  },
+  {
+   "name": "the \"mark ×\" card opens",
+   "ok": true
+  },
+  {
+   "name": "a double tap places an owl",
+   "ok": true
+  },
+  {
+   "name": "every double tap was understood the first time",
+   "ok": true,
+   "info": {
+    "lost": []
+   }
+  },
+  {
+   "name": "no accidental page zoom",
+   "ok": true
+  },
+  {
+   "name": "the level is solved by touch and the win screen fits",
+   "ok": false,
+   "info": {
+    "win": true,
+    "stars": 3,
+    "score": "235",
+    "go": false
+   }
+  },
+  {
+   "name": "leaving the win screen goes home, to level 2",
+   "ok": true
+  },
+  {
+   "name": "the map opens",
+   "ok": true
+  },
+  {
+   "name": "the collection opens",
+   "ok": true
+  },
+  {
+   "name": "and closes back to the home screen",
+   "ok": true
+  },
+  {
+   "name": "no errors in the page",
+   "ok": true
+  }
+ ],
+ "offset": [
+  0,
+  0
+ ],
+ "device": "iPhone SE (3rd generation), iOS-26-2",
+ "note": "this browser session has no offline storage"
+}
