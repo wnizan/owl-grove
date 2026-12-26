@@ -382,6 +382,24 @@ await scenario('the owl above the board never covers the rules, on any phone hei
   check(seen >= 4, 'the owl is still there on ordinary phones: ' + seen);
 });
 
+await scenario('double tap: understood even when the phone is busy; two slow taps are still two taps', async () => {
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await open(base, { clear: true });
+  const touch = async (p, gap) => { const sent = []; for (let i = 0; i < 2; i++) { sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [p] })); await sleep(20); sent.push(cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })); await sleep(gap); } await Promise.all(sent); await sleep(300); };
+  const busy = sel => `document.querySelector('${sel}').addEventListener('pointerup',()=>{const t=performance.now();while(performance.now()-t<600);},{once:true});`; // the page is stuck right after the first tap
+  const mid = `const mid=e=>{const r=e.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};`;
+  const t = await run(`${mid}await closeGifts();$('h-car').click();await sleep(700);${busy('#tut-b')}return mid(document.querySelector('#tut-b .c[data-i="0"]'))`);
+  await touch(t, 90);
+  const tut = await run(`const m=$('tut-fb').textContent;$('tut-skip').click();await sleep(900);return m`);
+  check(/לא יכול לשבת/.test(tut), 'the tutorial took it as a double tap: ' + tut);
+  const b = await run(`${mid}const {sol}=solveScreen();${busy('#board')}return{k:sol[0],j:sol[1],p:mid(cellsEl()[sol[0]]),q:mid(cellsEl()[sol[1]])}`);
+  await touch(b.p, 90);
+  check(await run(`return v(${b.k})`) === 'o', 'the board seated an owl');
+  await touch(b.q, 450);
+  check(await run(`return v(${b.j})`) !== 'o', 'two slow taps do not seat an owl');
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+});
+
 /* ---------- report ---------- */
 ws.close(); browser.kill(); server.close();
 await sleep(300); await rm(profile, { recursive: true, force: true }).catch(() => {});
