@@ -1,0 +1,95 @@
+{
+ "platform": "ios",
+ "url": "the files of this checkout",
+ "checks": [
+  {
+   "name": "the game opens on the home screen",
+   "ok": true,
+   "info": {
+    "ver": "2.4.7",
+    "view": "home",
+    "font": "Fredoka,Fredoka",
+    "size": [
+     375,
+     549,
+     2
+    ],
+    "wide": true,
+    "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1"
+   }
+  },
+  {
+   "name": "the font loads",
+   "ok": true
+  },
+  {
+   "name": "no sideways scroll",
+   "ok": true
+  },
+  {
+   "name": "the daily gift is taken by touch",
+   "ok": true
+  },
+  {
+   "name": "a long press selects no words",
+   "ok": true
+  },
+  {
+   "name": "the tutorial opens",
+   "ok": true
+  },
+  {
+   "name": "the tutorial buttons are in sight",
+   "ok": true
+  },
+  {
+   "name": "level 1 opens and the board fits the screen",
+   "ok": false,
+   "info": {
+    "view": "home",
+    "n": 0,
+    "fits": true,
+    "bottom": 0
+   }
+  },
+  {
+   "name": "the owl above the board leaves the rules readable",
+   "ok": true,
+   "info": {
+    "shown": false,
+    "covers": 0,
+    "cut": 0
+   }
+  },
+  {
+   "name": "the run finished",
+   "ok": false,
+   "info": "Error: TypeError: undefined is not an object (evaluating 'cs()[undefined].dataset')\n    at Object.js (file:///Users/runner/work/owl-grove-dev/owl-grove-dev/tests/simulators/run.mjs:74:113)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file:///Users/runner/work/owl-grove-dev/owl-grove-dev/tests/simulators/run.mjs:142:54"
+  }
+ ],
+ "offset": [
+  0,
+  20
+ ],
+ "device": "iPhone SE (3rd generation), iOS-26-2",
+ "events": [
+  "pointerdown 22840 lgget",
+  "pointerup 22907 lgget",
+  "click 22934 lgget",
+  "pointerdown 32276 SPAN",
+  "pointerup 33776 SPAN",
+  "pointerdown 40603 hc-s",
+  "pointerup 40670 hc-s",
+  "click 40716 h-car",
+  "pointerdown 44417 tf0",
+  "pointerup 44484 tf0",
+  "click 44509 tf0",
+  "pointerdown 46900 tf1",
+  "pointerup 46967 tf1",
+  "click 46976 tf0",
+  "click 47045 tf1",
+  "pointerdown 51333 tf0",
+  "pointerup 51400 tf0",
+  "click 51775 tf0"
+ ]
+}
