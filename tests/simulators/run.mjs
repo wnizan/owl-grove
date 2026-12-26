@@ -31,11 +31,12 @@ async function android() {
   adb('shell', `echo "chrome --disable-fre --no-default-browser-check --no-first-run --remote-allow-origins=*" > /data/local/tmp/chrome-command-line`);
   if (server) adb('reverse', 'tcp:8080', 'tcp:8080');
   const launch = () => { try { adb('shell', 'am', 'start', '-n', 'com.android.chrome/com.google.android.apps.chrome.Main', '-a', 'android.intent.action.VIEW', '-d', url); } catch (e) { console.log(String(e)); } };
+  const why = () => adb('logcat', '-d', '-b', 'all').toString().split('\n').filter(l => /chrome/i.test(l) && /kill|died|crash|force.?stop|fatal|signal|lowmem|replac|install/i.test(l)).slice(-25).join('\n').slice(0, 5000);
   launch();
   adb('forward', 'tcp:9222', 'localabstract:chrome_devtools_remote');
   let page;
   for (let i = 0; i < 150 && !page; i++) { try { page = (await (await fetch('http://127.0.0.1:9222/json/list')).json()).find(t => t.type === 'page' && t.url.startsWith(url)); } catch {} if (!page) { await sleep(1000); if (i % 25 === 24) launch(); } } // a phone that has just started may drop the first one
-  if (!page) { writeFileSync(`${out}/no-page.png`, adb('exec-out', 'screencap', '-p')); throw new Error('Chrome did not open the game'); }
+  if (!page) { console.log(why()); writeFileSync(`${out}/no-page.png`, adb('exec-out', 'screencap', '-p')); throw new Error('Chrome did not open the game'); }
   let ws, id = 0; const wait = new Map();
   const connect = async () => { ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
     ws.onmessage = e => { const m = JSON.parse(e.data); if (wait.has(m.id)) { wait.get(m.id)(m); wait.delete(m.id); }
@@ -52,7 +53,9 @@ async function android() {
     shot: n => writeFileSync(`${out}/${n}.png`, adb('exec-out', 'screencap', '-p')),
     back: () => adb('shell', 'input', 'keyevent', '4'),
     offline: async on => { if (on) await unplug(); adb('shell', 'svc', 'wifi', on ? 'disable' : 'enable'); adb('shell', 'svc', 'data', on ? 'disable' : 'enable'); await sleep(4000); },
-    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) { writeFileSync(`${out}/10-lost.png`, adb('exec-out', 'screencap', '-p')); throw new Error('the page did not come back; Chrome shows: ' + seen); } await connect(); await cdp('Runtime.enable'); },
+    reload: async () => { cdp('Page.reload'); await sleep(6000); ws.close(); page = await find(); if (!page) { // the whole browser went away: say why, and open the game again as a player would
+      writeFileSync(`${out}/10-lost.png`, adb('exec-out', 'screencap', '-p')); console.log(why()); launch(); page = await find(); }
+      if (!page) throw new Error('the page did not come back; Chrome shows: ' + seen); await connect(); await cdp('Runtime.enable'); },
     info: () => adb('shell', 'getprop', 'ro.build.version.release').toString().trim(),
   };
 }
@@ -88,11 +91,12 @@ async function ios() {
   await js(`for(const t of ['pointerdown','pointerup','click'])removeEventListener(t,__swallow,true)`);
   if (!cal) { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/no-touch.png`); throw new Error('the page felt no touch'); }
   const dx = 150 - cal[0], dy = 200 - cal[1]; report.offset = [dx, dy];
-  const go = (x, y, k, hold) => ways[way](Math.round(x + dx), Math.round(y + dy), k, hold);
+  const go = async (x, y, k, hold) => { for (let i = 0; ; i++) try { return ways[way](Math.round(x + dx), Math.round(y + dy), k, hold); } // now and then AXe refuses and sends nothing: ask again
+    catch (e) { if (i > 7 || !/No input was sent/.test(String(e.stderr || e))) throw e; report.refused = (report.refused || 0) + 1; await sleep(1500); } };
   return {
     js, slow: true,
-    touch: async (x, y, times = 1) => { go(x, y, times); },
-    hold: async (x, y) => { go(x, y, 1, 1.5); },
+    touch: async (x, y, times = 1) => { await go(x, y, times); },
+    hold: async (x, y) => { await go(x, y, 1, 1.5); },
     shot: k => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${k}.png`); },
     offline: unplug, reload: async () => { await js(`setTimeout(()=>location.reload(),300)`); await sleep(7000); },
     info: () => Object.entries(JSON.parse(sh('xcrun', 'simctl', 'list', 'devices', '-j')).devices).flatMap(([r, l]) => l.filter(x => x.udid === udid).map(x => x.name + ', ' + r.split('.').pop())).join(),
