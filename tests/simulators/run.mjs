@@ -74,15 +74,25 @@ async function ios() {
   await js('return 1', 90000); await sleep(5000);
   // where the page starts on the glass: the page swallows these first touches and says where it felt them
   await js(`window.__cal=null;window.__swallow=e=>{if(e.type==='pointerdown')__cal=[e.clientX,e.clientY];e.stopImmediatePropagation();e.preventDefault()};for(const t of ['pointerdown','pointerup','click'])addEventListener(t,__swallow,true)`);
-  let cal = null; for (let i = 0; i < 6 && !cal; i++) { axe('tap', '-x', '150', '-y', '200'); await sleep(1500); cal = await js('return __cal'); }
+  try { console.log(axe('doctor').toString().slice(0, 3000)); } catch (e) { console.log(String(e).slice(0, 600)); }
+  const P = (x, y) => `-x ${x} -y ${y}`.split(' '), again = (k, f) => Array.from({ length: k }, f);
+  const ways = { // which way of touching works depends on the Xcode of the machine
+    tap: (x, y, k, hold) => axe('tap', ...P(x, y), ...(k > 1 ? ['--count', String(k)] : []), ...(hold ? ['--hold', String(hold)] : [])),
+    physical: (x, y, k, hold) => axe('tap', ...P(x, y), '--tap-style', 'physical', ...(k > 1 ? ['--count', String(k)] : []), ...(hold ? ['--hold', String(hold)] : [])),
+    touch: (x, y, k, hold) => axe('batch', ...again(k, () => ['--step', `touch -x ${x} -y ${y} --down --up --delay ${hold || 0.04}`]).flat()),
+    swipe: (x, y, k) => axe('batch', ...again(k, () => ['--step', `swipe --start-x ${x} --start-y ${y} --end-x ${x + 1} --end-y ${y} --duration 0.05`]).flat()),
+  };
+  let cal = null, way = null;
+  for (let i = 0; i < 3 && !cal; i++) for (const w in ways) { if (cal) break; try { ways[w](150, 200, 1); await sleep(2000); cal = await js('return __cal'); if (cal) way = w; } catch (e) { console.log(w + ':', String(e.stderr || e).trim().slice(0, 300)); await sleep(3000); } }
+  report.way = way;
   await js(`for(const t of ['pointerdown','pointerup','click'])removeEventListener(t,__swallow,true)`);
   if (!cal) { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/no-touch.png`); throw new Error('the page felt no touch'); }
   const dx = 150 - cal[0], dy = 200 - cal[1]; report.offset = [dx, dy];
-  const at = (x, y) => ['-x', String(Math.round(x + dx)), '-y', String(Math.round(y + dy))];
+  const go = (x, y, k, hold) => ways[way](Math.round(x + dx), Math.round(y + dy), k, hold);
   return {
     js, slow: true,
-    touch: async (x, y, times = 1) => { axe('tap', ...at(x, y), ...(times > 1 ? ['--count', String(times)] : [])); },
-    hold: async (x, y) => { axe('tap', ...at(x, y), '--hold', '1.5'); },
+    touch: async (x, y, times = 1) => { go(x, y, times); },
+    hold: async (x, y) => { go(x, y, 1, 1.5); },
     shot: k => { sh('xcrun', 'simctl', 'io', udid, 'screenshot', `${out}/${k}.png`); },
     offline: unplug, reload: async () => { await js(`setTimeout(()=>location.reload(),300)`); await sleep(7000); },
     info: () => Object.entries(JSON.parse(sh('xcrun', 'simctl', 'list', 'devices', '-j')).devices).flatMap(([r, l]) => l.filter(x => x.udid === udid).map(x => x.name + ', ' + r.split('.').pop())).join(),
