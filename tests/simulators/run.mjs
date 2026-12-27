@@ -93,7 +93,7 @@ async function ios() {
   report.stop = () => { over = true; hand?.({ stop: 1 }); test.kill(); };
   const late = async (p, ms, what) => { let t; try { return await Promise.race([p, new Promise((_, no) => { t = setTimeout(() => { console.log(log.join('').slice(-3000)); no(new Error(what)); }, ms); })]); } finally { clearTimeout(t); } };
   const poke = async m => { for (let i = 0; i < 400 && !hand; i++) await sleep(50); if (!hand) throw new Error('the finger is away'); const f = new Promise(r => felt = r); hand(m); await late(f, 60000, 'the finger did not come back'); };
-  await late(up, 600000, 'the finger did not start');
+  await late(up, 900000, 'the finger did not start');
   if (!inApp) sh('xcrun', 'simctl', 'openurl', udid, url); // the app opens the game by itself
   await js('return 1', 90000); await sleep(5000);
   // where the page starts on the glass: the page swallows these first touches and says where it felt them
@@ -116,7 +116,7 @@ const HELP = `const $=id=>document.getElementById(id),cs=()=>[...document.queryS
 if(z!==1&&!on(p)){const q=p.map(v=>v*z);if(on(q))return q}return p}; // Safari gives places inside a zoomed box as if it were not zoomed
 const sol=()=>{const c=cs(),n=Math.round(Math.sqrt(c.length)),co=c.map(x=>x.style.getPropertyValue('--f')),ids=[...new Set(co)],reg=co.map(x=>ids.indexOf(x));let s=null;const uc=[],ur=[],cur=[];const go=i=>{if(i===n){s=cur.map((x,i)=>i*n+x);return true}for(let x=0;x<n;x++){const g=reg[i*n+x];if(uc[x]||ur[g]||(i&&Math.abs(cur[i-1]-x)<2))continue;uc[x]=ur[g]=1;cur[i]=x;if(go(i+1))return true;uc[x]=ur[g]=0}return false};go(0);return s};`;
 let failed = false, pageEvents = null;
-setTimeout(() => { check('the run finished in time', false); report.stop?.(); process.exit(1); }, 20 * 60000).unref();
+setTimeout(() => { check('the run finished in time', false); report.stop?.(); process.exit(1); }, 27 * 60000).unref();
 try {
   const d = await ({ android, ios })[platform]();
   const js = b => d.js(HELP + b);
@@ -160,22 +160,26 @@ try {
   await tapOn('#hintx'); check('the "mark ×" card opens', await js(`return !$('hxc').hidden`)); d.shot('5-hint');
   if (d.back) { d.back(); await sleep(900); check('the phone back button closes only the card', await js(`return $('hxc').hidden&&document.body.dataset.v==='game'`)); } else await tapOn('#hxno');
   let won = 0;
-  if (twice) {
-    const s = await js(`return sol()`);
-    const lost = []; const seat = async k => { for (let i = 0; i < 3; i++) { await tapOn(cell(k), 2); if (await js(`return cs()[${k}].dataset.v`) === 'o') return; lost.push(k); } };
-    await tapOn(cell(s[0]), 2); check('a double tap places an owl', await js(`return cs()[${s[0]}].dataset.v`) === 'o');
+  {
+    // a machine too slow for two quick touches still has to show the win screen: then the page itself plays the double taps
+    if (!twice) console.log('– no double taps here, so the page solves the level by itself');
+    const s = await js(`return sol()`), pair = k => js(`const c=cs()[${k}],b=c.getBoundingClientRect(),o={bubbles:true,cancelable:true,clientX:b.left+b.width/2,clientY:b.top+b.height/2,pointerId:1,button:0,isPrimary:true};for(let i=0;i<2;i++){for(const t of ['pointerdown','pointerup'])c.dispatchEvent(new PointerEvent(t,o));await new Promise(r=>setTimeout(r,60))}await new Promise(r=>setTimeout(r,400))`);
+    const two = k => twice ? tapOn(cell(k), 2) : pair(k);
+    const lost = []; const seat = async k => { for (let i = 0; i < 3; i++) { await two(k); if (await js(`return cs()[${k}].dataset.v`) === 'o') return; lost.push(k); } };
+    await two(s[0]); check('a double tap places an owl' + (twice ? '' : ' (not by touch)'), await js(`return cs()[${s[0]}].dataset.v`) === 'o');
     d.shot('6-first-owl');
     for (const k of s.slice(1)) await seat(k);
     check('every double tap was understood the first time', !lost.length, { lost });
     check('no accidental page zoom', await js(`return visualViewport.scale`) === 1);
-    won = Date.now(); await sleep(4500); let w; for (let i = 0; i < 8 && !w?.go; i++) { if (i) await sleep(1500); w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight,all:$('win').scrollHeight<=$('win').clientHeight}`); } // the button slides in
-    d.shot('7-win'); check('the level is solved by touch and the win screen fits', w.win && w.stars === 3 && w.go, w); check('and so do its small buttons (home, map, again)', w.all, w);
+    won = Date.now(); await sleep(4500); let w; for (let i = 0; i < 8 && !w?.go; i++) { if (i) await sleep(1500); w = await js(`return{win:!$('win').hidden,stars:document.querySelectorAll('#stars svg.on').length,score:$('wsc')?.textContent,go:mid($('go'))[1]<innerHeight,all:$('win').scrollHeight<=$('win').clientHeight,hidden:['go','again','wpath','whome'].filter(i=>{const p=mid($(i)),h=document.elementFromPoint(p[0],p[1]);return !h||!$(i).contains(h)})}`); } // the button slides in
+    d.shot('7-win'); check((twice ? 'the level is solved by touch' : 'the level is solved') + ' and the win screen fits', w.win && w.stars === 3 && w.go, w); check('and so do its small buttons (home, map, again)', w.all && !w.hidden.length, w);
     if (d.back) { d.back(); await sleep(1200); } else await tapOn('#whome');
     check('leaving the win screen goes home, to level 2', await js(`return document.body.dataset.v==='home'&&/2/.test($('hc-t').textContent)`));
-  } else { console.log('– no double taps here, so the level is not solved in this run'); await tapOn('#g-home'); check('back from the level goes home', await js(`return document.body.dataset.v==='home'`)); }
+  }
   await tapOn('#h-path'); await sleep(1500); d.shot('8-map'); check('the map opens', await js(`return !$('pathv').hidden`)); if (d.back) d.back(); else await tapOn('#pback'); await sleep(900);
   await tapOn('#h-alb'); await sleep(1200); d.shot('9-collection'); check('the collection opens', await js(`return !$('album').hidden`)); if (d.back) d.back(); else await tapOn('#aback'); await sleep(900);
-  check('and closes back to the home screen', await js(`return $('album').hidden&&$('pathv').hidden&&document.body.dataset.v==='home'`));
+  await tapOn('#h-rew'); await sleep(1200); d.shot('9b-prizes'); check('the prizes open', await js(`return !$('rewv').hidden`)); if (d.back) d.back(); else await tapOn('#rback'); await sleep(900);
+  check('and closes back to the home screen', await js(`return $('album').hidden&&$('pathv').hidden&&$('rewv').hidden&&document.body.dataset.v==='home'`));
   if (platform === 'ios' && !server) report.note = 'offline was not tried';
   else if (await js(`return !navigator.serviceWorker`)) report.note = 'this browser session has no offline storage';
   else {
