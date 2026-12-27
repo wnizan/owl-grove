@@ -11,12 +11,12 @@
 | honey orange | `#ff9632` | progress bars and highlights, never a button |
 | forest ink | `#2c3f35`, soft `#5b6a5e` | text |
 | ember | `#c4560f` | score and numbers |
-| night green | `#2f7a4e` to `#0b2219` | only behind a celebration or a pack, with gold rays |
+| the day (`--day`) | `assets/meadow.webp` | behind every screen: clear on home, the map header, winning, packs and the gift; under morning mist (`--mist`) behind the board, lists and cards |
 | berry | `#ee4b4b` | mistakes, a small dot for news |
 
 Board colours are solid and saturated (`COLORS` in `index.html`), marks are white. Type: Fredoka, 600 for titles and 400 to 500 for text, never under 14 px.
 
-Rules of thumb: during play nothing covers the board. The owl in use peeks from behind it, only where there is empty room, and moves only in answer to the player. The piece on the board is the owl's head, as large as the square allows. Buttons are wood from the owl's own tree: one dark plank per screen, light planks beside it, everything else only an icon or a word. The main button on the home screen hangs from the branch. Buttons get no gloss, outline or colour of their own. One icon per meaning. Drama belongs to winning, not to playing. Never: one pale colour over everything, grey marks, a stiff owl without an expression.
+Rules of thumb: during play nothing covers the board. The owl in use peeks from behind it, only where there is empty room, and moves only in answer to the player. The piece on the board is the owl's head, as large as the square allows. Buttons are wood from the owl's own tree: one dark plank per screen, light planks beside it, everything else only an icon or a word. The main button on the home screen hangs from the branch. Buttons get no gloss, outline or colour of their own. One icon per meaning. One world: every screen is the same day in the forest, with brown titles, the same header (way back, title, one number), white cards of one shape, and trunk slices for steps on the way (levels, gift days). Winning is the home scene in a party mood, never a dark room. Never: one pale colour over everything, grey marks, a stiff owl without an expression.
 
 ## Life
 
