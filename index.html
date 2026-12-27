@@ -23,7 +23,7 @@
 --bg:#f8f2e8;--sky:#9ad7f3;--moon-d:#fff3c9;
 --s1:#fff;--s2:#fff;--hb:#fff;--track:#e9dfce;--line:#3b2a1a14;--veil:#2f4a3a99;--faint:#3b2a1a0f;
 --ink:#2c3f35;--soft:#5b6a5e;--mute:#76796a;--title:#5b3114;--moon:#c4560f;
---wood:#5b3114;--day:var(--sky) url(assets/meadow.webp) 50% 0/auto 118% no-repeat;--mist:linear-gradient(#f8f2e88c,#f8f2e8db 34%,#f8f2e8db 66%,#f8f2e8a6),var(--day);--onwood:#fff3dc;--acc:#ff9632;--acc2:#ffc98f;--accink:#fff;--acc-d:#d96a10;--accs:#fff1df;
+--wood:#5b3114;--edge:linear-gradient(90deg,#8bcfec,#96d2eb,#8bcfec);--day:var(--sky) url(assets/meadow.webp) 50% 0/auto 118% no-repeat;--mist:linear-gradient(#f8f2e88c,#f8f2e8db 34%,#f8f2e8db 66%,#f8f2e8a6),var(--day);--onwood:#fff3dc;--acc:#ff9632;--acc2:#ffc98f;--accink:#fff;--acc-d:#d96a10;--accs:#fff1df;
 --paper:#fffdf9;--pink2:#efe7da;--pink2d:#d9cdb9;--pink:#2c3f35;--pmute:#76796a;
 --moss:#4fb260;--mint:#2f8a4b;--bad:#ee4b4b;--mk:#fff;--disp:Fredoka,"Segoe UI",Arial,sans-serif;
 --frame:#fff;--frame-d:#e2d6c3;--tray:#fff;--shade:#7a5a3624;
@@ -57,7 +57,7 @@ symbol{overflow:visible}
 .tile:active,.btn:active,.big:active,.sbtn:active,.hb:active,.wallet:active,.ab:active{transform:translateY(2px) scale(.97);filter:brightness(.95);transition-duration:.05s}
 .btn:disabled,.sbtn:disabled,.rb:disabled{opacity:.55;cursor:default}.ab:disabled{cursor:default;color:var(--soft)}
 
-@media(min-aspect-ratio:1/1){:root{--day:var(--sky) url(assets/meadow.webp) 50% 62%/cover no-repeat}}
+@media(min-aspect-ratio:1/1){:root{--edge:linear-gradient(90deg,#b6e4f2,#c9e8ea 20%,#eaf0dc 40%,#f2f2d6,#eaf0dc 60%,#c9e8ea 80%,#b6e4f2);--day:var(--sky) url(assets/meadow.webp) 50% 62%/cover no-repeat}}
 
 /* home: the owl in use on a branch in a soft bright forest, and one sheet with everything to do */
 header{position:absolute;inset:0 0 auto;z-index:3;padding-top:max(12px,env(safe-area-inset-top,0px))}
@@ -473,7 +473,9 @@ body.hintmode #toast{opacity:0!important}
 .tierh small{color:var(--mute);font:500 15px var(--disp)}
 
 #proad{position:relative}
-#pathv .vs{background:#a5d96e}
+/* the map is tall and moves a lot: a mask on it doubles the drawing work, so a thin strip of sky fades over its top edge instead */
+#pathv .vs{background:#a5d96e;-webkit-mask:none;mask:none}
+#pathv .vh::after{content:"";position:absolute;inset:100% 0 auto;height:16px;background:var(--edge);-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent);pointer-events:none}
 #pline{position:absolute;inset:0;width:100%;height:100%}
 /* levels are slices of a trunk: pale for solved, a larger one for the level to play, mossy when closed, red for the chapter challenge */
 .node{position:absolute;transform:translate(-50%,-50%);width:70px;height:70px;border:0;font:600 25px var(--disp);display:grid;place-items:center;cursor:pointer;background:url(assets/wood/slab.webp) 50%/100% 100% no-repeat;color:var(--wood);filter:drop-shadow(0 6px 4px #1f4a1a47);padding:0;transition:transform .28s cubic-bezier(.3,2,.5,1)}
