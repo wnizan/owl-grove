@@ -398,6 +398,22 @@ await scenario('tutorial: the lesson and its buttons are in sight on small scree
   check(!bad.length, 'out of sight on ' + bad.join(' | '));
 });
 
+await scenario('home: the sign hangs from the branch and the menu is in sight, on any phone', async () => {
+  const bad = [];
+  for (const [w, h] of [[375, 553], [320, 568], [360, 560], [375, 600], [390, 664], [360, 720], [390, 844], [600, 800], [820, 1180]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+    await open(base, { clear: true });
+    const r = await run(`await closeGifts();await sleep(2600);$('install').hidden=false;$('hsc').textContent='148,210';$('fe').textContent='1,235';const q=s=>document.querySelector(s).getBoundingClientRect(),B=q('.branch'),C=q('.career'),out=[];
+      if(B.left>C.left||B.right<C.right)out.push('the branch is narrower than the sign');
+      const bark=B.top+B.height*.47,wood=B.top+B.height*.72,rope=C.top-C.height*.737+parseFloat(getComputedStyle(document.querySelector('.career'),'::before').clipPath.slice(6));
+      if(wood>C.top)out.push('the sign covers the branch');if(rope<bark-9||rope>wood)out.push('the ropes end at '+Math.round(rope)+', the branch is at '+Math.round(bark)+'-'+Math.round(wood));
+      if(q('.hnav').bottom>innerHeight)out.push('menu out of sight');if(q('.hero-owl').top<q('h1').bottom-10)out.push('the owl covers the title');return out`);
+    if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  check(!bad.length, bad.join(' | '));
+});
+
 await scenario('win screen: everything down to the small buttons is in sight on small screens, also with the lucky line', async () => {
   const bad = [];
   for (const [w, h] of [[375, 549], [320, 480], [320, 568], [360, 560], [390, 664], [412, 780]]) {
