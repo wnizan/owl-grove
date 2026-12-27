@@ -399,7 +399,7 @@ await scenario('tutorial: the lesson and its buttons are in sight on small scree
 
 await scenario('win screen: everything down to the small buttons is in sight on small screens, also with the lucky line', async () => {
   const bad = [];
-  for (const [w, h] of [[375, 549], [320, 480], [360, 560], [390, 664], [412, 780]]) {
+  for (const [w, h] of [[375, 549], [320, 480], [320, 568], [360, 560], [390, 664], [412, 780]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
     await open(base, { clear: true });
     const r = await run(`await closeGifts();$('h-car').click();await sleep(500);if(!$('tut').hidden)$('tut-skip').click();await sleep(700);Math.random=()=>0;for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(3800);
