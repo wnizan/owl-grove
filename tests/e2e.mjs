@@ -306,12 +306,13 @@ await scenario('random game: pick 8×8 hard, get an 8×8 board', async () => {
 await scenario('path, album, rewards and help screens open and close', async () => {
   const r = await run(`$('g-home').click();await sleep(600);const out={};
     $('h-path').click();await sleep(500);out.nodes=document.querySelectorAll('.node').length;out.locked=document.querySelectorAll('.node.lock').length;$('pback').click();await sleep(200);
-    $('h-alb').click();await sleep(400);out.cards=document.querySelectorAll('#agrid .hcard').length;$('aback').click();await sleep(200);
+    $('h-alb').click();await sleep(400);out.cards=document.querySelectorAll('#agrid .hcard').length;const ls=document.querySelector('#agrid .hcard.lock svg');out.shadow=getComputedStyle(ls).filter;out.inner=[...ls.querySelectorAll('*')].some(e=>getComputedStyle(e).filter!=='none');$('aback').click();await sleep(200);
     $('h-rew').click();await sleep(400);out.shop=document.querySelectorAll('[data-buy]').length;out.quests=document.querySelectorAll('[data-q]').length;$('rback').click();await sleep(200);
     $('h-help').click();await sleep(300);out.help=!$('helpv').hidden;$('hback').click();await sleep(200);
     out.locked2=document.body.classList.contains('lock');return out`);
   check(r.nodes > 5 && r.locked > 0, 'path shows levels, future ones locked');
   check(r.cards === 16, '16 album cards');
+  check(r.shadow.includes('brightness(0)') && !r.inner, 'locked owls are shadows, with the filter on the svg itself (Safari ignores one inside it)');
   check(r.shop >= 4 && r.quests === 3, 'shop and 3 daily missions');
   check(r.help, 'help screen opens');
   check(!r.locked2, 'page scrolls again after closing');
