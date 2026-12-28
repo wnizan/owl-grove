@@ -380,7 +380,7 @@ for (const [lang, phone] of [['Hebrew', 'he-IL,he'], ['English', 'en-US,en']]) {
     const sky = await run(`const c=()=>document.querySelector('meta[name=theme-color]').content,out=[];await closeGifts();out.push(c());$('h-car').click();await sleep(400);if(!$('tut').hidden)$('tut-skip').click();await sleep(1500);out.push(c());return out`);
     check(sky[0] === '#7bc8ec' && sky[1] === '#c0dfea', 'the status bar takes the colour of the sky: ' + sky);
     const bad = []; let seen = 0;
-    for (const [w, h] of [[320, 568], [320, 640], [360, 740], [360, 800], [390, 844], [411, 800], [412, 783], [412, 915], [600, 800], [768, 1024]]) {
+    for (const [w, h] of [[320, 568], [360, 560], [375, 553], [320, 640], [360, 740], [360, 800], [390, 844], [411, 800], [412, 783], [412, 915], [600, 800], [768, 1024]]) {
       await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await sleep(500);
       const r = await run(`const p=$('pal'),a=p.getBoundingClientRect(),c=getComputedStyle(p),t=$('rstrip');
         return{on:c.display!=='none'&&c.visibility!=='hidden',strip:!t.hidden&&t.offsetHeight>0,cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth)),fits:document.querySelector('.ctrl').getBoundingClientRect().bottom<=innerHeight,over:t.getBoundingClientRect().bottom-(a.top+a.height*.125),
