@@ -55,6 +55,10 @@ ws.addEventListener('message', e => {
 const cdp = (method, params = {}) => new Promise(r => { const id = ++msgId; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
 await cdp('Runtime.enable'); await cdp('Page.enable');
 await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+// the language of the phone: Hebrew, unless a scenario says otherwise
+const agent = (await cdp('Browser.getVersion')).result.userAgent.replace('Headless', '');
+const phoneSpeaks = lang => cdp('Emulation.setUserAgentOverride', { userAgent: agent, acceptLanguage: lang });
+await phoneSpeaks('he-IL,he');
 
 // run code in the page; the helpers below are available to every snippet
 const HELPERS = `
@@ -367,69 +371,75 @@ await scenario('owls on the board come alive: each blinks, tilts or looks aside 
   check(/^assets\/owls\/\d+-1\.webp$/.test(r.lid), 'a blink shows the closed-eyes picture of the owl in use: ' + r.lid);
 });
 
-await scenario('the owl above the board never covers the rules, on any phone height', async () => {
-  await open(base, { clear: true });
-  const sky = await run(`const c=()=>document.querySelector('meta[name=theme-color]').content,out=[];await closeGifts();out.push(c());$('h-car').click();await sleep(400);if(!$('tut').hidden)$('tut-skip').click();await sleep(1500);out.push(c());return out`);
-  check(sky[0] === '#7bc8ec' && sky[1] === '#c0dfea', 'the status bar takes the colour of the sky: ' + sky);
-  const bad = []; let seen = 0;
-  for (const [w, h] of [[320, 568], [320, 640], [360, 740], [360, 800], [390, 844], [411, 800], [412, 783], [412, 915], [600, 800], [768, 1024]]) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await sleep(500);
-    const r = await run(`const p=$('pal'),a=p.getBoundingClientRect(),c=getComputedStyle(p),t=$('rstrip');
-      return{on:c.display!=='none'&&c.visibility!=='hidden',strip:!t.hidden&&t.offsetHeight>0,cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth)),fits:document.querySelector('.ctrl').getBoundingClientRect().bottom<=innerHeight,over:t.getBoundingClientRect().bottom-(a.top+a.height*.125),
-        apart:[...t.children].every((d,i)=>{const s=d.children[0].getBoundingClientRect(),w=d.children[1].getBoundingClientRect(),n=t.children[i+1]?.children[1].getBoundingClientRect();return Math.abs(s.left+s.width/2-w.left-w.width/2)<2&&w.top-s.bottom<8&&(!n||w.left-n.right>=6)})}`);
-    if (r.on) seen++;
-    if (!r.strip || !r.apart || r.cut > 0 || !r.fits || (r.on && r.over > 0)) bad.push(`${w}x${h} ${JSON.stringify(r)}`);
-  }
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  check(!bad.length, 'covered or cut on ' + bad.join(', '));
-  check(seen >= 4, 'the owl is still there on ordinary phones: ' + seen);
-});
+// the words differ in length, so everything about room on the screen is checked in both languages
+for (const [lang, phone] of [['Hebrew', 'he-IL,he'], ['English', 'en-US,en']]) {
+  await phoneSpeaks(phone);
 
-await scenario('tutorial: the lesson and its buttons are in sight on small screens too', async () => {
-  const bad = [];
-  for (const [w, h] of [[375, 549], [320, 454], [320, 568], [360, 560], [390, 664], [667, 331]]) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+  await scenario(`the owl above the board never covers the rules, on any phone height (${lang})`, async () => {
     await open(base, { clear: true });
-    const r = await run(`const out=[],see=id=>{const b=$(id).getBoundingClientRect();if(!b.height||b.top<0||b.bottom>innerHeight)out.push(id+' '+Math.round(b.top)+'-'+Math.round(b.bottom))};
-      await closeGifts();$('h-car').click();await sleep(700);see('tut-t');see('tut-skip');
-      for(const c of document.querySelectorAll('#tut-b .c.tf')){c.click();c.click();if(!$('tut-go').hidden)break}
-      await sleep(100);see('tut-t');see('tut-fb');see('tut-go');see('tut-skip');return out`);
-    if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
-  }
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  check(!bad.length, 'out of sight on ' + bad.join(' | '));
-});
+    const sky = await run(`const c=()=>document.querySelector('meta[name=theme-color]').content,out=[];await closeGifts();out.push(c());$('h-car').click();await sleep(400);if(!$('tut').hidden)$('tut-skip').click();await sleep(1500);out.push(c());return out`);
+    check(sky[0] === '#7bc8ec' && sky[1] === '#c0dfea', 'the status bar takes the colour of the sky: ' + sky);
+    const bad = []; let seen = 0;
+    for (const [w, h] of [[320, 568], [360, 560], [375, 553], [320, 640], [360, 740], [360, 800], [390, 844], [411, 800], [412, 783], [412, 915], [600, 800], [768, 1024]]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await sleep(500);
+      const r = await run(`const p=$('pal'),a=p.getBoundingClientRect(),c=getComputedStyle(p),t=$('rstrip');
+        return{on:c.display!=='none'&&c.visibility!=='hidden',strip:!t.hidden&&t.offsetHeight>0,cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth)),fits:document.querySelector('.ctrl').getBoundingClientRect().bottom<=innerHeight,over:t.getBoundingClientRect().bottom-(a.top+a.height*.125),
+          apart:[...t.children].every((d,i)=>{const s=d.children[0].getBoundingClientRect(),w=d.children[1].getBoundingClientRect(),n=t.children[i+1]?.children[1].getBoundingClientRect();return Math.abs(s.left+s.width/2-w.left-w.width/2)<2&&w.top-s.bottom<8&&(!n||Math.max(w.left-n.right,n.left-w.right)>=6)})}`);
+      if (r.on) seen++;
+      if (!r.strip || !r.apart || r.cut > 0 || !r.fits || (r.on && r.over > 0)) bad.push(`${w}x${h} ${JSON.stringify(r)}`);
+    }
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    check(!bad.length, 'covered or cut on ' + bad.join(', '));
+    check(seen >= 4, 'the owl is still there on ordinary phones: ' + seen);
+  });
 
-await scenario('home: the sign hangs from the branch and the menu is in sight, on any phone', async () => {
-  const bad = [];
-  for (const [w, h] of [[375, 553], [320, 568], [360, 560], [375, 600], [390, 664], [360, 720], [390, 844], [600, 800], [820, 1180]]) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
-    await open(base, { clear: true });
-    const r = await run(`await closeGifts();await sleep(2600);$('install').hidden=false;$('hsc').textContent='148,210';$('fe').textContent='1,235';const q=s=>document.querySelector(s).getBoundingClientRect(),B=q('.branch'),C=q('.career'),out=[];
-      if(B.left>C.left||B.right<C.right)out.push('the branch is narrower than the sign');
-      const bark=B.top+B.height*.47,wood=B.top+B.height*.72,rope=C.top-C.height*.737+parseFloat(getComputedStyle(document.querySelector('.career'),'::before').clipPath.slice(6));
-      if(wood>C.top)out.push('the sign covers the branch');if(rope<bark-9||rope>wood)out.push('the ropes end at '+Math.round(rope)+', the branch is at '+Math.round(bark)+'-'+Math.round(wood));
-      if(q('.hnav').bottom>innerHeight)out.push('menu out of sight');if(q('.hero-owl').top<q('h1').bottom-10)out.push('the owl covers the title');return out`);
-    if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
-  }
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  check(!bad.length, bad.join(' | '));
-});
+  await scenario(`tutorial: the lesson and its buttons are in sight on small screens too (${lang})`, async () => {
+    const bad = [];
+    for (const [w, h] of [[375, 549], [320, 454], [320, 568], [360, 560], [390, 664], [667, 331]]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+      await open(base, { clear: true });
+      const r = await run(`const out=[],see=id=>{const b=$(id).getBoundingClientRect();if(!b.height||b.top<0||b.bottom>innerHeight)out.push(id+' '+Math.round(b.top)+'-'+Math.round(b.bottom))};
+        await closeGifts();$('h-car').click();await sleep(700);see('tut-t');see('tut-skip');
+        for(const c of document.querySelectorAll('#tut-b .c.tf')){c.click();c.click();if(!$('tut-go').hidden)break}
+        await sleep(100);see('tut-t');see('tut-fb');see('tut-go');see('tut-skip');return out`);
+      if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
+    }
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    check(!bad.length, 'out of sight on ' + bad.join(' | '));
+  });
 
-await scenario('win screen: everything down to the small buttons is in sight on small screens, also with the lucky line', async () => {
-  const bad = [];
-  for (const [w, h] of [[375, 549], [320, 480], [320, 568], [360, 560], [390, 664], [412, 780]]) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
-    await open(base, { clear: true });
-    const r = await run(`await closeGifts();$('h-car').click();await sleep(500);if(!$('tut').hidden)$('tut-skip').click();await sleep(700);Math.random=()=>0;for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(3800);
-      const out=[],W=$('win');if(W.hidden)return['no win screen'];if(!document.querySelector('.pill.lucky'))out.push('no lucky line');if(W.scrollHeight>W.clientHeight)out.push('scrolls '+W.scrollHeight);
-      for(const id of ['wt','go','again','wpath','whome']){const b=$(id).getBoundingClientRect();if(!b.height||b.top<0||b.bottom>innerHeight)out.push(id+' '+Math.round(b.top)+'-'+Math.round(b.bottom))}
-      const sg=document.querySelector('.stage').getBoundingClientRect().height;if(sg<90)out.push('tiny owl '+sg);return out`);
-    if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
-  }
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  check(!bad.length, 'out of sight on ' + bad.join(' | '));
-});
+  await scenario(`home: the sign hangs from the branch and the menu is in sight, on any phone (${lang})`, async () => {
+    const bad = [];
+    for (const [w, h] of [[375, 553], [320, 568], [360, 560], [375, 600], [390, 664], [360, 720], [390, 844], [600, 800], [820, 1180]]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+      await open(base, { clear: true });
+      const r = await run(`await closeGifts();await sleep(2600);$('install').hidden=false;$('hsc').textContent='148,210';$('fe').textContent='1,235';const q=s=>document.querySelector(s).getBoundingClientRect(),B=q('.branch'),C=q('.career'),out=[];
+        if(B.left>C.left||B.right<C.right)out.push('the branch is narrower than the sign');
+        const bark=B.top+B.height*.47,wood=B.top+B.height*.72,rope=C.top-C.height*.737+parseFloat(getComputedStyle(document.querySelector('.career'),'::before').clipPath.slice(6));
+        if(wood>C.top)out.push('the sign covers the branch');if(rope<bark-9||rope>wood)out.push('the ropes end at '+Math.round(rope)+', the branch is at '+Math.round(bark)+'-'+Math.round(wood));
+        if(q('.hnav').bottom>innerHeight)out.push('menu out of sight');if(q('.hero-owl').top<q('h1').bottom-10)out.push('the owl covers the title');return out`);
+      if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
+    }
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    check(!bad.length, bad.join(' | '));
+  });
+
+  await scenario(`win screen: everything down to the small buttons is in sight on small screens, also with the lucky line (${lang})`, async () => {
+    const bad = [];
+    for (const [w, h] of [[375, 549], [320, 480], [320, 568], [360, 560], [390, 664], [412, 780]]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+      await open(base, { clear: true });
+      const r = await run(`await closeGifts();$('h-car').click();await sleep(500);if(!$('tut').hidden)$('tut-skip').click();await sleep(700);Math.random=()=>0;for(const k of solveScreen().sol){if(v(k)==='o')continue;await dbl(k)}await sleep(3800);
+        const out=[],W=$('win');if(W.hidden)return['no win screen'];if(!document.querySelector('.pill.lucky'))out.push('no lucky line');if(W.scrollHeight>W.clientHeight)out.push('scrolls '+W.scrollHeight);
+        for(const id of ['wt','go','again','wpath','whome']){const b=$(id).getBoundingClientRect();if(!b.height||b.top<0||b.bottom>innerHeight)out.push(id+' '+Math.round(b.top)+'-'+Math.round(b.bottom))}
+        const sg=document.querySelector('.stage').getBoundingClientRect().height;if(sg<90)out.push('tiny owl '+sg);return out`);
+      if (r.length) bad.push(`${w}x${h}: ${r.join(', ')}`);
+    }
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    check(!bad.length, 'out of sight on ' + bad.join(' | '));
+  });
+}
+await phoneSpeaks('he-IL,he');
 
 await scenario('a long press never selects words, on any screen', async () => {
   await open(base, { clear: true });
@@ -468,6 +478,42 @@ await scenario('double tap: understood even when the phone is busy; two slow tap
   await touch(b.q, 450);
   check(await run(`return v(${b.j})`) !== 'o', 'two slow taps do not seat an owl');
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+});
+
+await scenario('language: the game speaks the language of the phone, unless the player chose one in the settings', async () => {
+  const now = `const now=()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,play:$('hc-t').textContent,title:document.title,app:document.querySelector('link[rel=manifest]').getAttribute('href'),name:document.querySelector('meta[name=apple-mobile-web-app-title]').content,on:document.querySelector('#o-lang [aria-pressed=true]').dataset.l});`;
+  const pick = l => `$('settings').click();await sleep(200);document.querySelector('#o-lang [data-l="${l}"]').click();await sleep(200);const st=$('st').textContent;$('close-set').click();`;
+  const at = async () => { await open(base); return run(`${now}await closeGifts();return now()`); };
+  await open(base, { clear: true });
+  const he = await at(); check(he.lang === 'he' && he.dir === 'rtl' && /שלב 1/.test(he.play) && he.on === '' && he.app === 'manifest.webmanifest', 'a Hebrew phone: ' + JSON.stringify(he));
+  // another language on the phone, with no choice made
+  await phoneSpeaks('en-GB,en,he'); const en = await at(); check(en.lang === 'en' && en.dir === 'ltr' && /level 1/.test(en.play) && en.title === 'The Owl · Logic Puzzles' && en.app === 'manifest-en.webmanifest', 'an English phone: ' + JSON.stringify(en));
+  await phoneSpeaks('fr-FR,fr'); check((await at()).lang === 'en', 'a language the game does not speak: English');
+  await phoneSpeaks('fr-FR,fr,he'); check((await at()).lang === 'he', 'French first and Hebrew second: Hebrew');
+  // a choice wins over the phone, at once and after a reload, and also after a reset
+  const a = await run(`${now}${pick('en')}return{...now(),st}`); check(a.lang === 'en' && a.dir === 'ltr' && a.on === 'en' && a.st === 'Settings' && a.app === 'manifest-en.webmanifest' && a.name === 'The Owl' && /level 1/.test(a.play), 'English chosen: ' + JSON.stringify(a));
+  check((await at()).lang === 'en', 'the choice is kept');
+  const b = await run(`${now}$('settings').click();$('reset').click();$('reset').click();await sleep(400);return now()`); check(b.lang === 'en' && b.on === 'en', 'a reset does not touch the language: ' + JSON.stringify(b));
+  const c = await run(`${now}${pick('')}return now()`); check(c.lang === 'he' && c.on === '' && c.app === 'manifest.webmanifest' && c.name === 'הינשוף', 'back to the language of the phone: ' + JSON.stringify(c));
+  // the phone changes its language while the game is open, in the middle of a level
+  const d = await run(`$('h-car').click();await sleep(500);if(!$('tut').hidden)$('tut-skip').click();await sleep(700);await dbl(solveScreen().sol[0]);return{lbl:$('g-lbl').textContent,score:$('score').textContent,o:cellsEl().filter(c=>c.dataset.v==='o').length}`);
+  await phoneSpeaks('en-US,en');
+  const e = await run(`await sleep(2300);return{lbl:$('g-lbl').textContent,sub:$('g-sub').textContent,score:$('score').textContent,o:cellsEl().filter(c=>c.dataset.v==='o').length,cell:cellsEl()[0].getAttribute('aria-label')}`);
+  await phoneSpeaks('he-IL,he');
+  check(d.lbl === 'שלב' && e.lbl === 'Level' && /^Row 1, column 1/.test(e.cell) && e.score === d.score && e.o === 1, 'the open board follows and loses nothing: ' + JSON.stringify([d, e]));
+});
+
+await scenario('English: no Hebrew is left on any screen, and a level is played to its end', async () => {
+  await phoneSpeaks('en-US,en'); await open(base, { clear: true });
+  const r = await run(`const bad=[],seen=n=>{for(const e of document.querySelectorAll('body *')){if(e.closest('script,style,#o-lang')||!e.checkVisibility())continue;const t=[...e.childNodes].filter(x=>x.nodeType===3).map(x=>x.data).join(' ')+' '+(e.getAttribute('aria-label')||'')+(e.title||'');if(/[\u0590-\u05FF]|undefined|NaN/.test(t))bad.push(n+': '+t.trim().slice(0,60))}if(!noSideScroll())bad.push(n+' is too wide')};
+    seen('gift');await closeGifts();seen('home');$('h-car').click();await sleep(400);seen('tutorial');for(const c of document.querySelectorAll('#tut-b .c.tf')){c.click();await sleep(400);seen('tutorial ×')}$('tut-skip').click();await sleep(700);seen('board');
+    $('hintx').click();await sleep(400);seen('hint');$('hxgo').click();await sleep(400);const {n,sol}=solveScreen();await dbl([...Array(n*n).keys()].find(k=>!sol.includes(k)&&!['o','a','x'].includes(v(k))));seen('mistake');await sleep(800);$('hint').click();await sleep(300);seen('find');
+    for(const k of sol){if(v(k)==='o')continue;if(v(k)==='x'){tapAt(k);await sleep(400)}await dbl(k)}await sleep(3800);const win=!$('win').hidden;document.querySelector('.wmore').open=true;seen('win');$('whome').click();await sleep(500);
+    for(const [b,x] of [['h-path','pback'],['h-alb','aback'],['h-rew','rback']]){$(b).click();await sleep(400);seen(b);$(x).click();await sleep(200)}
+    $('h-help').click();await sleep(200);$('h-about').click();document.querySelectorAll('details').forEach(d=>d.open=true);await sleep(200);seen('help and about');$('abback').click();$('hback').click();
+    $('h-rnd').click();await sleep(300);seen('random');$('rp-x').click();$('settings').click();await sleep(200);$('reset').click();seen('settings');$('close-set').click();return{bad:[...new Set(bad)],win}`);
+  await phoneSpeaks('he-IL,he');
+  check(r.win, 'level 1 is solved'); check(!r.bad.length, r.bad.join(' | '));
 });
 
 /* ---------- report ---------- */

@@ -1,7 +1,7 @@
 // Offline support.
 // The page itself is fetched from the network first, so players always get the newest version when online;
 // the cached copy is used only when there is no connection. Other files (artwork, icons, fonts) are served from cache and refreshed in the background.
-const CACHE = 'owl-grove-2.5.2'; // always 'owl-grove-' + APP_VER from index.html
+const CACHE = 'owl-grove-2.6.0'; // always 'owl-grove-' + APP_VER from index.html
 // Everything the game draws with, so it works offline from the first visit (tests/version.test.mjs checks that nothing in assets/ is missing).
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const ART = [
@@ -14,7 +14,7 @@ const ART = [
   ...range(0, 19).map(i => `map/lm${i}.webp`),
   ...['bridge0', 'bridge1', 'f-crop', 'f-lav', 'f-poppy', 'f-wheat', 'flowers', 'mush', 'rock0', 'rock2'].map(n => `map/${n}.webp`),
 ].map(f => `assets/${f}`);
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192-d81d1c77.png', 'icons/icon-512-ba999b4d.png', 'icons/apple-touch-icon-9c1cf4e4.png', ...ART];
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'manifest-en.webmanifest', 'icons/icon-192-d81d1c77.png', 'icons/icon-512-ba999b4d.png', 'icons/apple-touch-icon-9c1cf4e4.png', ...ART];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

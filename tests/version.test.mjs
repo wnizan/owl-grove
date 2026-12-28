@@ -40,11 +40,11 @@ test('app icons are named after their content, so installed games notice a new i
 });
 
 test('the in-game version history starts with the current version and goes down', () => {
-  const list = JSON.parse(html.match(/const CHANGES=(\[.*?\]);\n/)[1]);
+  const list = JSON.parse(html.match(/const CHANGES=(\[[\s\S]*?\n\]);\n/)[1]);
   assert.equal(list[0].v, APP_VER);
   const num = v => v.split('.').reduce((a, x) => a * 1000 + +x, 0);
   for (let i = 1; i < list.length; i++) assert.ok(num(list[i - 1].v) > num(list[i].v), `${list[i - 1].v} before ${list[i].v}`);
-  for (const c of list) assert.ok(c.items.length > 0, `version ${c.v} has notes`);
+  for (const c of list) assert.ok(c.he.length > 0 && c.en.length === c.he.length, `version ${c.v} has notes in both languages`);
 });
 
 test('legal pages are present: terms, privacy, accessibility, copyright', () => {

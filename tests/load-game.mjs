@@ -19,16 +19,17 @@ const lineStarting = s => {
 };
 
 const engine = between('/*ENGINE*/', '/*/ENGINE*/').replace('/*ENGINE*/', '');
-const specs = ['const COLORS=', 'const HUES=', 'const CAREER=', 'const DAYSPEC=', 'const RNDD='].map(lineStarting).join('\n') + '\n' + between('function careerSpec(', '\nconst TIER=');
+const specs = ['const COLORS=', 'const HUES=', 'const CAREER=', 'const DAYSPEC=', 'const RNDD='].map(lineStarting).join('\n') + '\n' + between('function careerSpec(', '\nconst TIER_W=');
 const colours = between('function regionColors(', '/* screens */');
-const hints = between('const RNAMES=', 'function hintX(){');
+const hints = between('let HX=null;', 'function hintX(){');
+export const TEXT = new Function(`${between('/*TEXT*/', '/*/TEXT*/')}\nreturn TEXT`)();
 
 // deduce() reads the live board (P, M, RC) and settings (S); the harness lets tests set them.
-const factory = new Function(`${engine}\n${specs}\n${colours}\nlet P,M,RC,S={auto:true};\n${hints}
+const factory = new Function('T', `${engine}\n${specs}\n${colours}\nlet P,M,RC,S={auto:true};\n${hints}
 return { generate, solve, logic, placeOwls, grow, mulberry, careerSpec, regionColors, deduce, CAREER, DAYSPEC, RNDD, COLORS, HUES,
   setBoard(p, m, rc, auto = true) { P = p; M = m; RC = rc; S.auto = auto; } };`);
 
-export const G = factory();
+export const G = factory(TEXT.he), GEN = factory(TEXT.en); // the same game in Hebrew and in English
 
 // The economy: prices, prizes, stars and points.
 export const E = new Function(`${between('const ECON=', 'let S={v:VER')}
