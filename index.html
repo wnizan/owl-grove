@@ -6,14 +6,14 @@
 <title>הינשוף · חידות היגיון</title>
 <meta name="claude:search" content="משחק חידות היגיון: מושיבים ינשוף אחד בכל שורה, בכל עמודה ובכל אזור צבע, בלי ששני ינשופים ייגעו זה בזה. מסך בית עם קריירה שהולכת ונעשית קשה יותר, חידה יומית ומשחק אקראי, ניקוד וקומבו בזמן המשחק, ינשוף רוקד וחבילות קלפי ינשופים הולוגרפיים. לוח צבעוני במסגרת עץ על רקע יער. דומה לחידות Star Battle ו-Queens.">
 <meta name="description" content="משחק חידות היגיון עם ינשופים: ינשוף אחד בכל שורה, עמודה ועץ, בלי שייגעו זה בזה.">
-<meta name="theme-color" content="#f8f2e8">
+<meta name="theme-color" content="#7bc8ec">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="הינשוף">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-d81d1c77.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-9c1cf4e4.png">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/fredoka-he.woff2" crossorigin>
 <style>
 @font-face{font-family:Fredoka;font-weight:300 700;font-display:swap;src:url(assets/fonts/fredoka-he.woff2) format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
@@ -166,11 +166,12 @@ h1{position:relative;isolation:isolate;order:9;flex:0 0 100%;margin:2px 0 0;text
 #time{justify-self:end;font-weight:500;color:var(--mute)}
 #combo{color:var(--moon);font-weight:500;font-size:15px;line-height:1;white-space:nowrap}
 .gsc{display:flex;align-items:baseline;gap:8px}
-.rstrip{display:flex;justify-content:center;gap:clamp(8px,3vw,16px)}
-.rstrip div{display:flex;align-items:center;gap:5px;color:var(--soft);font-size:14px;letter-spacing:-.01em;line-height:1;white-space:nowrap}
-.rstrip svg{width:32px;height:32px;flex:none}
-@media(max-width:388px) and (max-aspect-ratio:1/1){.rstrip{gap:7px}.rstrip div{gap:4px}.rstrip svg{width:26px;height:26px}}
-@media(max-width:350px) and (max-aspect-ratio:1/1){.rstrip{justify-content:space-around}.rstrip div{flex-direction:column}}
+/* three rules, three columns: each picture stands above its own words */
+.rstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rstrip div{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--wood);font-size:16px;font-weight:500;line-height:1.15;text-align:center;text-wrap:balance}
+.rstrip svg{width:42px;height:42px;flex:none}
+@media(max-height:700px) and (max-aspect-ratio:1/1){.rstrip div{gap:4px;font-size:15px}.rstrip svg{width:32px;height:32px}}
+@media(max-width:350px) and (max-aspect-ratio:1/1){.rstrip{gap:4px}.rstrip div{font-size:14.5px}}
 
 .board-wrap{grid-area:board;place-self:center;position:relative;z-index:0;width:min(100%,680px,max(280px,calc(100svh - 232px)))}
 .frame{background:var(--frame);border-radius:26px;padding:clamp(8px,1.8vw,14px);box-shadow:0 6px 0 var(--frame-d),0 18px 34px var(--shade);position:relative;overflow:hidden}
@@ -257,16 +258,19 @@ body.hintmode .pal,body.lock .pal{opacity:0}
   .game{grid-template:"board top" 1fr "board ctrl" 1fr/minmax(0,600px) minmax(0,330px);align-content:center}
   .top{align-self:end;gap:16px}.ctrl{align-self:start}
   .board-wrap{width:min(100%,600px,max(240px,calc(100svh - 52px)))}
-  .rstrip{display:grid;justify-content:center;gap:9px}
+  .rstrip{grid-template-columns:auto;justify-content:center;gap:9px}.rstrip div{flex-direction:row;gap:12px;text-align:start}
 }
 @media(min-aspect-ratio:1/1) and (min-height:700px){.gt{font-size:34px}.gst{height:52px}.rb{font-size:17px;padding-inline:8px 10px}.rb>svg{width:74px;height:74px;margin-inline:-14px -13px}}
 /* phones: the board reaches close to the screen edges with a slimmer frame, so cells are as large as possible */
 @media(max-width:600px){.board-wrap{width:min(calc(100% + 20px),max(280px,calc(100svh - 222px)));margin-inline:-10px}.frame{padding:6px;border-radius:18px}}
 
+/* with the three rules on screen, the free room goes above the board, to the owl */
+@media(min-height:701px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,.4fr)}.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 326px))}}
+@media(min-width:601px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])) .board-wrap{width:min(100%,680px,max(280px,calc(100svh - 410px)))}}
 /* short screens: smaller keys, so the board and both helpers fit without scrolling */
-@media(max-height:700px) and (max-aspect-ratio:1/1){.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}.game{row-gap:9px}.ctrl{margin-top:10px}.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 296px))}}
-@media(max-width:350px) and (max-height:700px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 314px))}}
-@media(min-aspect-ratio:1/1) and (max-height:480px){.top{gap:9px}.rstrip{gap:4px}.rstrip svg{width:26px;height:26px}.ctrl{margin-top:4px}.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}}
+@media(max-height:700px) and (max-aspect-ratio:1/1){.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}.game{row-gap:9px}.ctrl{margin-top:10px}.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 304px))}}
+@media(max-width:350px) and (max-height:700px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 316px))}}
+@media(min-aspect-ratio:1/1) and (max-height:480px){.top{gap:9px}.rstrip{gap:4px}.rstrip div{font-size:15px}.rstrip svg{width:26px;height:26px}.ctrl{margin-top:4px}.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}}
 
 /* logic hint mode */
 body.hintmode .top,body.hintmode .ctrl{opacity:.2;pointer-events:none;transition:opacity .2s}
@@ -656,9 +660,9 @@ footer{text-align:center;color:var(--mute);font-size:15px;padding-bottom:max(26p
       </div>
       <div class="gst"><div class="hearts" id="hearts" aria-live="polite"></div><span class="gsc"><b id="score" aria-label="ניקוד">0</b><span id="combo" hidden></span></span><span id="time" aria-label="זמן">0:00</span></div>
       <div class="rstrip" id="rstrip">
-        <div><svg id="s1" viewBox="0 0 96 96" aria-hidden="true"></svg>ינשוף לכל צבע</div>
-        <div><svg id="s2" viewBox="0 0 96 96" aria-hidden="true"></svg>1 בשורה ובטור</div>
-        <div><svg id="s3" viewBox="0 0 96 96" aria-hidden="true"></svg>לא נוגעים</div>
+        <div><svg id="s1" viewBox="0 0 96 96" aria-hidden="true"></svg><span>ינשוף לכל צבע</span></div>
+        <div><svg id="s2" viewBox="0 0 96 96" aria-hidden="true"></svg><span>1 בשורה ובטור</span></div>
+        <div><svg id="s3" viewBox="0 0 96 96" aria-hidden="true"></svg><span>לא נוגעים</span></div>
       </div>
     </div>
 
@@ -1026,9 +1030,9 @@ function generate(n,seed,lo=1,hi=5,target=-1,K=4){
 
 const $=id=>document.getElementById(id);
 const KEY='owl-grove-v1',VER=3;
-const APP_VER='2.5.1';
+const APP_VER='2.5.2';
 /* version history, newest first (kept in step with CHANGELOG.md, sw.js and package.json) */
-const CHANGES=[{"v":"2.5.1","d":"27.12.2026","items":["במסך הבית השלט תלוי על הענף של הינשוף גם בטלפונים קטנים"]},{"v":"2.5.0","d":"27.12.2026","items":["כל המסכים נראים עכשיו כמו משחק אחד: אותו יום ביער, אותן כותרות, אותם כרטיסים ואותם כפתורי עץ","מסך סיום השלב בנוי כמו מסך הבית: הינשוף על הענף, והשלט שתחתיו הוא השלב הבא","במסך הפרסים ובמתנה היומית הימים הם פרוסות עץ, כמו השלבים במפה","באוסף, ינשופים שעוד לא התגלו נראים כצללית גם באייפון"]},{"v":"2.4.8","d":"26.12.2026","items":["מסך הניצחון נכנס כולו גם בטלפונים קטנים, כולל הכפתורים לבית ולמפה"]},{"v":"2.4.7","d":"26.12.2026","items":["ההדרכה נכנסת כולה למסך גם בטלפונים קטנים","באייפון, הקשה כפולה בהדרכה מושיבה ינשוף ולא מגדילה את המסך"]},{"v":"2.4.6","d":"26.12.2026","items":["לחיצה ארוכה כבר לא מסמנת טקסט על המסך"]},{"v":"2.4.5","d":"26.12.2026","items":["הינשוף שמציץ מעל הלוח כבר לא מסתיר את החוקים במסכים נמוכים","שורת החוקים מסודרת גם במסכים צרים","הקשה כפולה נקלטת גם כשהטלפון עמוס"]},{"v":"2.4.4","d":"26.12.2026","items":["משחק חוזר בלוח פתור כבר לא מקדם את המשימות היומיות"]},{"v":"2.4.3","d":"26.12.2026","items":["בחירה חוזרת בשלב הנוכחי במפה ממשיכה את הלוח מאיפה שעצרתם","חבילת ינשופים מוכנה נפתחת גם אם יוצאים ממסך הניצחון","טעות נספרת לכוכבים גם אחרי מעבר לשלב אחר","תיקוני באגים באיפוס ובהודעת הלבבות"]},{"v":"2.4.2","d":"25.12.2026","items":["אייקון חדש לאפליקציה: הינשוף על צבעי הלוח"]},{"v":"2.4.1","d":"25.12.2026","items":["כפתורי הרמז הם עכשיו קרשים גדולים וברורים, עם ציור גדול והשם על העץ"]},{"v":"2.4.0","d":"25.12.2026","items":["גופן חדש, עגול ורך, וטקסטים גדולים יותר","כפתור החזרה של הטלפון סוגר דבר אחד בכל פעם, ולא יוצא מהמשחק","חזרה מהאוסף או מהמפה אחרי ניצחון ממשיכה לשלב הבא","כוכב שלישי רק על פתרון בלי טעויות, בלי עזרה ובזמן היעד של הלוח","ניקוד חדש: לוחות קשים שווים יותר","פרסים מאוזנים: נוצות, חבילות ומתנות מגיעות לאט יותר, וכל קלף חדש מרגש יותר"]},{"v":"2.3.0","d":"24.12.2026","items":["הינשוף של המשחק קם לתחייה: דמות תלת ממדית עם הבעות, שמלווה אתכם מעל הלוח","16 ינשופים חדשים, ולכל אחד משהו משלו: צעיף, משקפיים, כובע קש, פרח או כתר","כפתורי עץ: הכפתור הראשי תלוי על הענף של הינשוף, ומסך בית חי","יער חדש במפת המסע, בארבע עונות","הלוח מגיב לכל מהלך: הנקודות עפות לניקוד והאזור זוהר","הגופן והציורים הם חלק מהמשחק, והכול עובד גם בלי אינטרנט"]},{"v":"1.12.1","d":"19.12.2026","items":["תרגול משופר: מסמנים × בעצמכם על המשבצות שאי אפשר לשבת בהן, כל × מוסבר, ובסוף הקשה כפולה מושיבה את הינשוף","המשבצות הרלוונטיות מסומנות במסגרת, והמקום הנכון מהבהב עם הסבר","לוחות גדולים מנצלים את רוחב הטלפון: מסגרת דקה יותר, תעלות דקות יותר, ותיקון שבגללו לוח 8×8 הוקטן בגרסה הקודמת"]},{"v":"1.12.0","d":"19.12.2026","items":["תרגול אינטראקטיבי: שלושה לוחות קטנים, חוק בכל אחד, שפותרים לבד (נפתח לשחקנים חדשים, וזמין תמיד במסך \"איך משחקים\")","לוחות 7×7 ומעלה ברורים יותר: × גדול וכהה יותר, ינשופים גדולים יותר, ופחות עמעום","במסך הבית שורת ניקוד במקום הספירה לחידה הבאה","המסך לא מחשיך בזמן שחושבים על לוח"]},{"v":"1.11.0","d":"19.12.2026","items":["עקומת קושי חלקה: לכל לוח יש ציון קושי (כמות צעדי ההסקה, הצעדים הקשים, הטכניקה הקשה ביותר וכמה הלוח פתוח כשנדרש צעד קשה), והקריירה בוחרת לוח שמתאים לשלב","כל פרק מטפס בהדרגה, ואתגר הפרק הוא תמיד הלוח הקשה בפרק"]},{"v":"1.10.0","d":"19.12.2026","items":["שם חדש: הינשוף · חידות היגיון","כלכלה מאוזנת: נוצות ורמזים מרוויחים בעבודה, ורמז הוא שוב משהו ששווה לשמור","\"מסלול הקריירה\" נקרא עכשיו \"המסע ביער\", והכפתור הראשי אומר \"המשך לשלב\"","תיקונים: לוח זהה בכל מכשיר, ינשוף מזכה בניקוד פעם אחת, ומשחק שלא הסתיים לא נמחק ביום חדש"]},{"v":"1.9.0","d":"19.12.2026","items":["ניהול גרסאות: מספר הגרסה מופיע בהגדרות, וחלון \"מה חדש\" נפתח אחרי עדכון","מידע משפטי: תנאי שימוש, מדיניות פרטיות, הצהרת נגישות וזכויות יוצרים","אזורי הצבע בלוח מצוירים כצורה אחת: כל הפינות מעוגלות, גם הפנימיות, בלי תפרים בין משבצות"]},{"v":"1.8.0","d":"19.12.2026","items":["מסך חגיגה חדש: במה תלת-ממדית לינשוף, כותרת תלת-ממדית וכרטיס סיכום מסודר שנכנס בכל טלפון","שורת החוקים בזמן המשחק דקה ושקטה יותר"]},{"v":"1.7.0","d":"19.12.2026","items":["10 פרקים חדשים (11 עד 20), לכל אחד נקודת ציון משלו","אחרי פרק 20 היער עובר עונות: סתיו, חורף ואביב"]},{"v":"1.6.0","d":"19.12.2026","items":["עיצוב תלת-ממדי רך במפה, במסך הבית, בלוח, בכרטיסים ובכפתורים","פינות פנימיות נקיות בלוח ומסך משחק רגוע יותר"]},{"v":"1.5.0","d":"19.12.2026","items":["קריירה שמתקדמת מהר יותר, מפה עם נחלים, גשרים ויערות","אתגר הפרק, וינשופים שממצמצים וקופצים על הלוח"]},{"v":"1.4.0","d":"19.12.2026","items":["טעות מבטלת בונוס במקום להוריד נקודות","חידה יומית קלה ומסודרת יותר"]},{"v":"1.3.0","d":"19.12.2026","items":["מסך בית רגוע, צליל עיפרון ל-×, הקשה והקשה כפולה","חבילות ינשופים שמרוויחים, ושני סוגי רמזים עם הסבר"]},{"v":"1.2.0","d":"19.12.2026","items":["כל הלוחות פתירים בהיגיון בלבד","מסך בית, קושי שעולה בקריירה וניקוד חי"]},{"v":"1.1.0","d":"19.12.2026","items":["חידה יומית, מסלול התקדמות, אוסף ינשופים ומערכת תגמולים"]},{"v":"1.0.0","d":"19.12.2026","items":["הגרסה הראשונה של המשחק"]}];
+const CHANGES=[{"v":"2.5.2","d":"28.12.2026","items":["שלושת החוקים מעל הלוח ברורים יותר: כל ציור עומד מעל המילים שלו","האייקון החדש מגיע גם למשחק שכבר מותקן בטלפון"]},{"v":"2.5.1","d":"27.12.2026","items":["במסך הבית השלט תלוי על הענף של הינשוף גם בטלפונים קטנים"]},{"v":"2.5.0","d":"27.12.2026","items":["כל המסכים נראים עכשיו כמו משחק אחד: אותו יום ביער, אותן כותרות, אותם כרטיסים ואותם כפתורי עץ","מסך סיום השלב בנוי כמו מסך הבית: הינשוף על הענף, והשלט שתחתיו הוא השלב הבא","במסך הפרסים ובמתנה היומית הימים הם פרוסות עץ, כמו השלבים במפה","באוסף, ינשופים שעוד לא התגלו נראים כצללית גם באייפון"]},{"v":"2.4.8","d":"26.12.2026","items":["מסך הניצחון נכנס כולו גם בטלפונים קטנים, כולל הכפתורים לבית ולמפה"]},{"v":"2.4.7","d":"26.12.2026","items":["ההדרכה נכנסת כולה למסך גם בטלפונים קטנים","באייפון, הקשה כפולה בהדרכה מושיבה ינשוף ולא מגדילה את המסך"]},{"v":"2.4.6","d":"26.12.2026","items":["לחיצה ארוכה כבר לא מסמנת טקסט על המסך"]},{"v":"2.4.5","d":"26.12.2026","items":["הינשוף שמציץ מעל הלוח כבר לא מסתיר את החוקים במסכים נמוכים","שורת החוקים מסודרת גם במסכים צרים","הקשה כפולה נקלטת גם כשהטלפון עמוס"]},{"v":"2.4.4","d":"26.12.2026","items":["משחק חוזר בלוח פתור כבר לא מקדם את המשימות היומיות"]},{"v":"2.4.3","d":"26.12.2026","items":["בחירה חוזרת בשלב הנוכחי במפה ממשיכה את הלוח מאיפה שעצרתם","חבילת ינשופים מוכנה נפתחת גם אם יוצאים ממסך הניצחון","טעות נספרת לכוכבים גם אחרי מעבר לשלב אחר","תיקוני באגים באיפוס ובהודעת הלבבות"]},{"v":"2.4.2","d":"25.12.2026","items":["אייקון חדש לאפליקציה: הינשוף על צבעי הלוח"]},{"v":"2.4.1","d":"25.12.2026","items":["כפתורי הרמז הם עכשיו קרשים גדולים וברורים, עם ציור גדול והשם על העץ"]},{"v":"2.4.0","d":"25.12.2026","items":["גופן חדש, עגול ורך, וטקסטים גדולים יותר","כפתור החזרה של הטלפון סוגר דבר אחד בכל פעם, ולא יוצא מהמשחק","חזרה מהאוסף או מהמפה אחרי ניצחון ממשיכה לשלב הבא","כוכב שלישי רק על פתרון בלי טעויות, בלי עזרה ובזמן היעד של הלוח","ניקוד חדש: לוחות קשים שווים יותר","פרסים מאוזנים: נוצות, חבילות ומתנות מגיעות לאט יותר, וכל קלף חדש מרגש יותר"]},{"v":"2.3.0","d":"24.12.2026","items":["הינשוף של המשחק קם לתחייה: דמות תלת ממדית עם הבעות, שמלווה אתכם מעל הלוח","16 ינשופים חדשים, ולכל אחד משהו משלו: צעיף, משקפיים, כובע קש, פרח או כתר","כפתורי עץ: הכפתור הראשי תלוי על הענף של הינשוף, ומסך בית חי","יער חדש במפת המסע, בארבע עונות","הלוח מגיב לכל מהלך: הנקודות עפות לניקוד והאזור זוהר","הגופן והציורים הם חלק מהמשחק, והכול עובד גם בלי אינטרנט"]},{"v":"1.12.1","d":"19.12.2026","items":["תרגול משופר: מסמנים × בעצמכם על המשבצות שאי אפשר לשבת בהן, כל × מוסבר, ובסוף הקשה כפולה מושיבה את הינשוף","המשבצות הרלוונטיות מסומנות במסגרת, והמקום הנכון מהבהב עם הסבר","לוחות גדולים מנצלים את רוחב הטלפון: מסגרת דקה יותר, תעלות דקות יותר, ותיקון שבגללו לוח 8×8 הוקטן בגרסה הקודמת"]},{"v":"1.12.0","d":"19.12.2026","items":["תרגול אינטראקטיבי: שלושה לוחות קטנים, חוק בכל אחד, שפותרים לבד (נפתח לשחקנים חדשים, וזמין תמיד במסך \"איך משחקים\")","לוחות 7×7 ומעלה ברורים יותר: × גדול וכהה יותר, ינשופים גדולים יותר, ופחות עמעום","במסך הבית שורת ניקוד במקום הספירה לחידה הבאה","המסך לא מחשיך בזמן שחושבים על לוח"]},{"v":"1.11.0","d":"19.12.2026","items":["עקומת קושי חלקה: לכל לוח יש ציון קושי (כמות צעדי ההסקה, הצעדים הקשים, הטכניקה הקשה ביותר וכמה הלוח פתוח כשנדרש צעד קשה), והקריירה בוחרת לוח שמתאים לשלב","כל פרק מטפס בהדרגה, ואתגר הפרק הוא תמיד הלוח הקשה בפרק"]},{"v":"1.10.0","d":"19.12.2026","items":["שם חדש: הינשוף · חידות היגיון","כלכלה מאוזנת: נוצות ורמזים מרוויחים בעבודה, ורמז הוא שוב משהו ששווה לשמור","\"מסלול הקריירה\" נקרא עכשיו \"המסע ביער\", והכפתור הראשי אומר \"המשך לשלב\"","תיקונים: לוח זהה בכל מכשיר, ינשוף מזכה בניקוד פעם אחת, ומשחק שלא הסתיים לא נמחק ביום חדש"]},{"v":"1.9.0","d":"19.12.2026","items":["ניהול גרסאות: מספר הגרסה מופיע בהגדרות, וחלון \"מה חדש\" נפתח אחרי עדכון","מידע משפטי: תנאי שימוש, מדיניות פרטיות, הצהרת נגישות וזכויות יוצרים","אזורי הצבע בלוח מצוירים כצורה אחת: כל הפינות מעוגלות, גם הפנימיות, בלי תפרים בין משבצות"]},{"v":"1.8.0","d":"19.12.2026","items":["מסך חגיגה חדש: במה תלת-ממדית לינשוף, כותרת תלת-ממדית וכרטיס סיכום מסודר שנכנס בכל טלפון","שורת החוקים בזמן המשחק דקה ושקטה יותר"]},{"v":"1.7.0","d":"19.12.2026","items":["10 פרקים חדשים (11 עד 20), לכל אחד נקודת ציון משלו","אחרי פרק 20 היער עובר עונות: סתיו, חורף ואביב"]},{"v":"1.6.0","d":"19.12.2026","items":["עיצוב תלת-ממדי רך במפה, במסך הבית, בלוח, בכרטיסים ובכפתורים","פינות פנימיות נקיות בלוח ומסך משחק רגוע יותר"]},{"v":"1.5.0","d":"19.12.2026","items":["קריירה שמתקדמת מהר יותר, מפה עם נחלים, גשרים ויערות","אתגר הפרק, וינשופים שממצמצים וקופצים על הלוח"]},{"v":"1.4.0","d":"19.12.2026","items":["טעות מבטלת בונוס במקום להוריד נקודות","חידה יומית קלה ומסודרת יותר"]},{"v":"1.3.0","d":"19.12.2026","items":["מסך בית רגוע, צליל עיפרון ל-×, הקשה והקשה כפולה","חבילות ינשופים שמרוויחים, ושני סוגי רמזים עם הסבר"]},{"v":"1.2.0","d":"19.12.2026","items":["כל הלוחות פתירים בהיגיון בלבד","מסך בית, קושי שעולה בקריירה וניקוד חי"]},{"v":"1.1.0","d":"19.12.2026","items":["חידה יומית, מסלול התקדמות, אוסף ינשופים ומערכת תגמולים"]},{"v":"1.0.0","d":"19.12.2026","items":["הגרסה הראשונה של המשחק"]}];
 
 // nine well-separated hues; colours are assigned so that neighbouring regions never look alike
 const COLORS=['#f0605d','#f7952f','#f5c22f','#84c944','#27ad94','#46a3f0','#8d6ee0','#f382b7','#8b9bb3'];
@@ -1567,7 +1571,10 @@ let hd=history.state?.d|0,hBusy=false,hOff=false,hT=0;
 const backOf={hxc:()=>closeHint(),win:()=>$('whome').onclick(),disc:()=>discCtx==='win'?$('whome').onclick():$('dgo').onclick(),tut:()=>{tutDone=null;closeOv('tut')}};
 function backOne(){const id=lay.at(-1);if(id)(backOf[id]||(()=>OVS.includes(id)?closeOv(id):closeView(id)))();else if(document.body.dataset.v==='game')goHome()}
 const depth=()=>(document.body.dataset.v==='game'?1:0)+lay.length;
-function navSync(){clearTimeout(hT);hT=setTimeout(navDo,0)}
+// the phone's status bar takes the colour of the sky under it: clear by day, pale behind the mist
+const DAY=['win','disc','zoom','login','pathv'],MISTY=['album','rewv','helpv','aboutv'];
+const skyBar=()=>{const top=lay.findLast(id=>DAY.includes(id)||MISTY.includes(id));document.querySelector('meta[name=theme-color]').content=(top?DAY.includes(top):document.body.dataset.v!=='game')?'#7bc8ec':'#c0dfea'};
+function navSync(){skyBar();clearTimeout(hT);hT=setTimeout(navDo,0)}
 function navDo(){
   if(hBusy||hOff)return;const w=depth();
   try{while(hd<w)history.pushState({d:hd+1},'',location.pathname+location.search),hd++;

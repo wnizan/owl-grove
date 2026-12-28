@@ -34,7 +34,7 @@ python art/wood.py  OUT/wood               # wooden buttons and the level slices
 python art/pack.py  OUT assets             # small WebP files the game loads; adds the owl's face to two icons
 python art/backdrop.py OUT assets          # the soft forest behind the home screen
 python art/owls.py OUT/icon 1 0 1400       # the big owl for the app icon
-python art/appicon.py OUT icons            # app icons
+python art/appicon.py OUT icons            # app icons; puts their new names in the page, sw.js and the manifest
 ```
 
 `python art/owls.py OUT/owls 1,10 0 300` renders chosen owls, poses and size. `python art/world.py OUT/world pine0,lm3` renders single pieces. A new file in `assets/` also has to be listed in `sw.js` (a test checks it).

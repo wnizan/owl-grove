@@ -48,7 +48,7 @@ swap("</body>", f'<div id="devtag" dir="ltr">{label}</div>\n</body>')
 shutil.copytree(root / "assets", out / "assets" / "assets", dirs_exist_ok=True)
 
 # Adaptive icon foreground: the existing maskable icon plus a DEV pill inside the safe zone.
-icon = Image.open(root / "icons" / "icon-maskable-512.png").convert("RGBA")
+icon = Image.open(next((root / "icons").glob("icon-maskable-512-*.png"))).convert("RGBA")
 draw = ImageDraw.Draw(icon)
 draw.rounded_rectangle((162, 342, 350, 418), radius=30, fill=(255, 61, 113, 255))
 font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 52)

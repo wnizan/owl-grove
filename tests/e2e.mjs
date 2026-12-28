@@ -369,14 +369,16 @@ await scenario('owls on the board come alive: each blinks, tilts or looks aside 
 
 await scenario('the owl above the board never covers the rules, on any phone height', async () => {
   await open(base, { clear: true });
-  await run(`await closeGifts();$('h-car').click();await sleep(400);if(!$('tut').hidden)$('tut-skip').click();await sleep(1500)`);
+  const sky = await run(`const c=()=>document.querySelector('meta[name=theme-color]').content,out=[];await closeGifts();out.push(c());$('h-car').click();await sleep(400);if(!$('tut').hidden)$('tut-skip').click();await sleep(1500);out.push(c());return out`);
+  check(sky[0] === '#7bc8ec' && sky[1] === '#c0dfea', 'the status bar takes the colour of the sky: ' + sky);
   const bad = []; let seen = 0;
-  for (const [w, h] of [[320, 568], [320, 640], [360, 740], [360, 800], [390, 844], [412, 783], [412, 915], [768, 1024]]) {
+  for (const [w, h] of [[320, 568], [320, 640], [360, 740], [360, 800], [390, 844], [411, 800], [412, 783], [412, 915], [600, 800], [768, 1024]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await sleep(500);
     const r = await run(`const p=$('pal'),a=p.getBoundingClientRect(),c=getComputedStyle(p),t=$('rstrip');
-      return{on:c.display!=='none'&&c.visibility!=='hidden',strip:!t.hidden&&t.offsetHeight>0,cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth)),fits:document.querySelector('.ctrl').getBoundingClientRect().bottom<=innerHeight,over:t.getBoundingClientRect().bottom-(a.top+a.height*.125)}`);
+      return{on:c.display!=='none'&&c.visibility!=='hidden',strip:!t.hidden&&t.offsetHeight>0,cut:Math.max(...[...t.children].map(d=>d.scrollWidth-d.clientWidth)),fits:document.querySelector('.ctrl').getBoundingClientRect().bottom<=innerHeight,over:t.getBoundingClientRect().bottom-(a.top+a.height*.125),
+        apart:[...t.children].every((d,i)=>{const s=d.children[0].getBoundingClientRect(),w=d.children[1].getBoundingClientRect(),n=t.children[i+1]?.children[1].getBoundingClientRect();return Math.abs(s.left+s.width/2-w.left-w.width/2)<2&&w.top-s.bottom<8&&(!n||w.left-n.right>=6)})}`);
     if (r.on) seen++;
-    if (!r.strip || r.cut > 0 || !r.fits || (r.on && r.over > 0)) bad.push(`${w}x${h} ${JSON.stringify(r)}`);
+    if (!r.strip || !r.apart || r.cut > 0 || !r.fits || (r.on && r.over > 0)) bad.push(`${w}x${h} ${JSON.stringify(r)}`);
   }
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   check(!bad.length, 'covered or cut on ' + bad.join(', '));
