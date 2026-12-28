@@ -6,14 +6,14 @@
 <title>הינשוף · חידות היגיון</title>
 <meta name="claude:search" content="משחק חידות היגיון: מושיבים ינשוף אחד בכל שורה, בכל עמודה ובכל אזור צבע, בלי ששני ינשופים ייגעו זה בזה. מסך בית עם קריירה שהולכת ונעשית קשה יותר, חידה יומית ומשחק אקראי, ניקוד וקומבו בזמן המשחק, ינשוף רוקד וחבילות קלפי ינשופים הולוגרפיים. לוח צבעוני במסגרת עץ על רקע יער. דומה לחידות Star Battle ו-Queens.">
 <meta name="description" content="משחק חידות היגיון עם ינשופים: ינשוף אחד בכל שורה, עמודה ועץ, בלי שייגעו זה בזה. A logic puzzle game with owls: one owl in every row, column and color, and no two touching.">
-<meta name="theme-color" content="#f8f2e8">
+<meta name="theme-color" content="#7bc8ec">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="הינשוף">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-d81d1c77.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-9c1cf4e4.png">
 <script>
 const KEY='owl-grove-v1';
 /* the language: what the player chose in the settings, or else the first language of the device that the game speaks, or else English.
@@ -180,11 +180,12 @@ h1{position:relative;isolation:isolate;order:9;flex:0 0 100%;margin:2px 0 0;text
 #time{justify-self:end;font-weight:500;color:var(--mute)}
 #combo{color:var(--moon);font-weight:500;font-size:15px;line-height:1;white-space:nowrap}
 .gsc{display:flex;align-items:baseline;gap:8px}
-.rstrip{display:flex;justify-content:center;gap:clamp(8px,3vw,16px)}
-.rstrip div{display:flex;align-items:center;gap:5px;color:var(--soft);font-size:14px;letter-spacing:-.01em;line-height:1;white-space:nowrap}
-.rstrip svg{width:32px;height:32px;flex:none}
-@media(max-width:388px) and (max-aspect-ratio:1/1){.rstrip{gap:7px}.rstrip div{gap:4px}.rstrip svg{width:26px;height:26px}}
-@media(max-width:350px) and (max-aspect-ratio:1/1){.rstrip{justify-content:space-around}.rstrip div{flex-direction:column}}
+/* three rules, three columns: each picture stands above its own words */
+.rstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rstrip div{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--wood);font-size:16px;font-weight:500;line-height:1.15;text-align:center;text-wrap:balance}
+.rstrip svg{width:42px;height:42px;flex:none}
+@media(max-height:700px) and (max-aspect-ratio:1/1){.rstrip div{gap:4px;font-size:15px}.rstrip svg{width:32px;height:32px}}
+@media(max-width:350px) and (max-aspect-ratio:1/1){.rstrip{gap:4px}.rstrip div{font-size:14.5px}}
 
 .board-wrap{grid-area:board;place-self:center;position:relative;z-index:0;width:min(100%,680px,max(280px,calc(100svh - 232px)))}
 .frame{background:var(--frame);border-radius:26px;padding:clamp(8px,1.8vw,14px);box-shadow:0 6px 0 var(--frame-d),0 18px 34px var(--shade);position:relative;overflow:hidden}
@@ -271,16 +272,19 @@ body.hintmode .pal,body.lock .pal{opacity:0}
   .game{grid-template:"board top" 1fr "board ctrl" 1fr/minmax(0,600px) minmax(0,330px);align-content:center}
   .top{align-self:end;gap:16px}.ctrl{align-self:start}
   .board-wrap{width:min(100%,600px,max(240px,calc(100svh - 52px)))}
-  .rstrip{display:grid;justify-content:center;gap:9px}
+  .rstrip{grid-template-columns:auto;justify-content:center;gap:9px}.rstrip div{flex-direction:row;gap:12px;text-align:start}
 }
 @media(min-aspect-ratio:1/1) and (min-height:700px){.gt{font-size:34px}.gst{height:52px}.rb{font-size:17px;padding-inline:8px 10px}.rb>svg{width:74px;height:74px;margin-inline:-14px -13px}}
 /* phones: the board reaches close to the screen edges with a slimmer frame, so cells are as large as possible */
 @media(max-width:600px){.board-wrap{width:min(calc(100% + 20px),max(280px,calc(100svh - 222px)));margin-inline:-10px}.frame{padding:6px;border-radius:18px}}
 
+/* with the three rules on screen, the free room goes above the board, to the owl */
+@media(min-height:701px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,.4fr)}.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 326px))}}
+@media(min-width:601px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])) .board-wrap{width:min(100%,680px,max(280px,calc(100svh - 410px)))}}
 /* short screens: smaller keys, so the board and both helpers fit without scrolling */
-@media(max-height:700px) and (max-aspect-ratio:1/1){.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}.game{row-gap:9px}.ctrl{margin-top:10px}.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 296px))}}
-@media(max-width:350px) and (max-height:700px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 314px))}}
-@media(min-aspect-ratio:1/1) and (max-height:480px){.top{gap:9px}.rstrip{gap:4px}.rstrip svg{width:26px;height:26px}.ctrl{margin-top:4px}.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}}
+@media(max-height:700px) and (max-aspect-ratio:1/1){.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}.game{row-gap:9px}.ctrl{margin-top:10px}.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 304px))}}
+@media(max-width:350px) and (max-height:700px) and (max-aspect-ratio:1/1){.game:has(#rstrip:not([hidden])) .board-wrap{width:min(calc(100% + 20px),calc(100svh - 316px))}}
+@media(min-aspect-ratio:1/1) and (max-height:480px){.top{gap:9px}.rstrip{gap:4px}.rstrip div{font-size:15px}.rstrip svg{width:26px;height:26px}.ctrl{margin-top:4px}.rb{min-height:66px;font-size:16.5px;padding-inline:8px 10px}.rb>svg{width:70px;height:70px;margin:-18px -12px -8px -13px}}
 
 /* logic hint mode */
 body.hintmode .top,body.hintmode .ctrl{opacity:.2;pointer-events:none;transition:opacity .2s}
@@ -1180,7 +1184,7 @@ en:{
   score:'Score',install:'Install',installA:'Install the game',walletA:'Feathers and rewards',settings:'Settings',heroA:'Your owl',more:'More',
   goOn:L=>`Play level ${L}`,goStart:L=>`Start: level ${L}`,bossAt:c=>`Chapter challenge · ${c}`,
   daily:'Daily puzzle',random:'Random game',journey:'Journey',collection:'Collection',rewards:'Rewards',help:'Help',
-  toHome:'Home screen',level:'Level',levelN:L=>`Level ${L}`,time:'Time',rule1:'1 per color',rule2:'1 per row & col',rule3:'No touching',boardA:'Game board',
+  toHome:'Home screen',level:'Level',levelN:L=>`Level ${L}`,time:'Time',rule1:'One per color',rule2:'One per row and column',rule3:'No touching',boardA:'Game board',
   findOwl:'Find owl',markX:'Mark ×',newBoard:'New board',boss:'Chapter challenge',streak:n=>`${n}-day streak`,weekday:w=>['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][w],
   hearts:n=>n===1?'1 heart':`${n} hearts`,combo:n=>`Combo ×${n}`,cell:(r,c,v)=>`Row ${r}, column ${c}${v==='o'?', owl':v==='x'?', marked':''}`,
   inBoard:'New board size',inHard:'Getting harder',inChap:n=>`Chapter ${n}`,inBoss:'A very hard board with a prize',
@@ -1233,9 +1237,11 @@ en:{
 /*/TEXT*/
 let LANG=document.documentElement.lang,T=TEXT[LANG];
 const VER=3;
-const APP_VER='2.5.1';
+const APP_VER='2.6.0';
 /* version history, newest first (kept in step with CHANGELOG.md, sw.js and package.json) */
 const CHANGES=[
+{"v":"2.6.0","d":"28.12.2026","he":["המשחק מדבר עברית ואנגלית, לפי שפת המכשיר. אפשר לבחור שפה אחרת בהגדרות"],"en":["The game speaks Hebrew and English, following the language of the device. You can choose another one in the settings"]},
+{"v":"2.5.2","d":"28.12.2026","he":["שלושת החוקים מעל הלוח ברורים יותר: כל ציור עומד מעל המילים שלו","האייקון החדש מגיע גם למשחק שכבר מותקן בטלפון"],"en":["The three rules above the board are clearer: each picture stands above its own words","The new icon also reaches a game already installed on the phone"]},
 {"v":"2.5.1","d":"27.12.2026","he":["במסך הבית השלט תלוי על הענף של הינשוף גם בטלפונים קטנים"],"en":["On the home screen the sign hangs from the owl’s branch on small phones too"]},
 {"v":"2.5.0","d":"27.12.2026","he":["כל המסכים נראים עכשיו כמו משחק אחד: אותו יום ביער, אותן כותרות, אותם כרטיסים ואותם כפתורי עץ","מסך סיום השלב בנוי כמו מסך הבית: הינשוף על הענף, והשלט שתחתיו הוא השלב הבא","במסך הפרסים ובמתנה היומית הימים הם פרוסות עץ, כמו השלבים במפה","באוסף, ינשופים שעוד לא התגלו נראים כצללית גם באייפון"],"en":["Every screen now looks like one game: the same day in the forest, the same titles, the same cards and the same wooden buttons","The end of a level is built like the home screen: the owl on its branch, and the sign below it is the next level","In the rewards and the daily gift, the days are slices of wood, like the levels on the map","In the collection, owls you haven’t found yet are shadows on iPhone too"]},
 {"v":"2.4.8","d":"26.12.2026","he":["מסך הניצחון נכנס כולו גם בטלפונים קטנים, כולל הכפתורים לבית ולמפה"],"en":["The win screen fits small phones completely, including the home and map buttons"]},
@@ -1793,7 +1799,10 @@ let hd=history.state?.d|0,hBusy=false,hOff=false,hT=0;
 const backOf={hxc:()=>closeHint(),win:()=>$('whome').onclick(),disc:()=>discCtx==='win'?$('whome').onclick():$('dgo').onclick(),tut:()=>{tutDone=null;closeOv('tut')}};
 function backOne(){const id=lay.at(-1);if(id)(backOf[id]||(()=>OVS.includes(id)?closeOv(id):closeView(id)))();else if(document.body.dataset.v==='game')goHome()}
 const depth=()=>(document.body.dataset.v==='game'?1:0)+lay.length;
-function navSync(){clearTimeout(hT);hT=setTimeout(navDo,0)}
+// the phone's status bar takes the colour of the sky under it: clear by day, pale behind the mist
+const DAY=['win','disc','zoom','login','pathv'],MISTY=['album','rewv','helpv','aboutv'];
+const skyBar=()=>{const top=lay.findLast(id=>DAY.includes(id)||MISTY.includes(id));document.querySelector('meta[name=theme-color]').content=(top?DAY.includes(top):document.body.dataset.v!=='game')?'#7bc8ec':'#c0dfea'};
+function navSync(){skyBar();clearTimeout(hT);hT=setTimeout(navDo,0)}
 function navDo(){
   if(hBusy||hOff)return;const w=depth();
   try{while(hd<w)history.pushState({d:hd+1},'',location.pathname+location.search),hd++;

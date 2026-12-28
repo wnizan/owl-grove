@@ -3,7 +3,8 @@
 // so an installed app always picks up a new release and players see what changed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -27,6 +28,15 @@ test('sw.js caches every file in assets/, and the page asks for nothing from oth
   const files = readdirSync(join(root, 'assets'), { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name).slice(root.length + 1).replaceAll('\\', '/'));
   assert.deepEqual(core.filter(f => f.startsWith('assets/')).sort(), files.sort());
   assert.doesNotMatch(html, /(?:src|href)=["']?https?:\/\/[^"']+\.(?:css|js|woff2?|png|webp|svg)|fonts\.(?:googleapis|gstatic)/);
+});
+
+test('app icons are named after their content, so installed games notice a new icon', () => {
+  const used = [html, read('sw.js'), read('manifest.webmanifest')].flatMap(t => [...t.matchAll(/["'](icons\/[^"']+\.png)["']/g)].map(m => m[1]));
+  assert.ok(used.length >= 8);
+  for (const f of new Set(used)) {
+    assert.ok(existsSync(join(root, f)), `${f} exists`);
+    assert.ok(f.endsWith(`-${createHash('sha256').update(readFileSync(join(root, f))).digest('hex').slice(0, 8)}.png`), `${f}: the picture changed, so its name must too (art/appicon.py does it)`);
+  }
 });
 
 test('the in-game version history starts with the current version and goes down', () => {
