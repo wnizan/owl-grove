@@ -1,6 +1,6 @@
 """App icons: the owl on the coloured regions of the board.
    python art/owls.py RENDERS/icon 1 0 1400 && python art/appicon.py RENDERS icons"""
-import sys, pathlib
+import sys, pathlib, re, io, hashlib
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 src, out = map(pathlib.Path, sys.argv[1:3])
@@ -53,4 +53,8 @@ def icon(o, k, at):
 
 if __name__ == '__main__':
     o = owl(); full, safe = icon(o, 1.02, (-203, 40)), icon(o, .74, (-6, 156))
-    for name, size, im in (('icon-192', 192, full), ('icon-512', 512, full), ('apple-touch-icon', 180, full), ('icon-maskable-512', 512, safe)): im.resize((size, size), Image.LANCZOS).save(out / f'{name}.png', optimize=True)
+    for name, size, im in (('icon-192', 192, full), ('icon-512', 512, full), ('apple-touch-icon', 180, full), ('icon-maskable-512', 512, safe)):
+        # the name carries a fingerprint of the picture: phones only notice a new icon when its address changes
+        for old in out.glob(f'{name}-*.png'): old.unlink()
+        b = io.BytesIO(); im.resize((size, size), Image.LANCZOS).save(b, 'PNG', optimize=True); new = f'{name}-{hashlib.sha256(b.getvalue()).hexdigest()[:8]}.png'; (out / new).write_bytes(b.getvalue())
+        for f in ('index.html', 'sw.js', 'manifest.webmanifest'): p = out.parent / f; p.write_text(re.sub(rf'icons/{name}-[0-9a-f]{{8}}\.png', f'icons/{new}', p.read_text()))
