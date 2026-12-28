@@ -14,7 +14,7 @@ const ART = [
   ...range(0, 19).map(i => `map/lm${i}.webp`),
   ...['bridge0', 'bridge1', 'f-crop', 'f-lav', 'f-poppy', 'f-wheat', 'flowers', 'mush', 'rock0', 'rock2'].map(n => `map/${n}.webp`),
 ].map(f => `assets/${f}`);
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...ART];
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'manifest-en.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', ...ART];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
