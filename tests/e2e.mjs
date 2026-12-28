@@ -481,7 +481,7 @@ await scenario('double tap: understood even when the phone is busy; two slow tap
 });
 
 await scenario('language: the game speaks the language of the phone, unless the player chose one in the settings', async () => {
-  const now = `const now=()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,play:$('hc-t').textContent,title:document.title,app:document.querySelector('link[rel=manifest]').getAttribute('href'),on:document.querySelector('#o-lang [aria-pressed=true]').dataset.l});`;
+  const now = `const now=()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,play:$('hc-t').textContent,title:document.title,app:document.querySelector('link[rel=manifest]').getAttribute('href'),name:document.querySelector('meta[name=apple-mobile-web-app-title]').content,on:document.querySelector('#o-lang [aria-pressed=true]').dataset.l});`;
   const pick = l => `$('settings').click();await sleep(200);document.querySelector('#o-lang [data-l="${l}"]').click();await sleep(200);const st=$('st').textContent;$('close-set').click();`;
   const at = async () => { await open(base); return run(`${now}await closeGifts();return now()`); };
   await open(base, { clear: true });
@@ -491,10 +491,10 @@ await scenario('language: the game speaks the language of the phone, unless the 
   await phoneSpeaks('fr-FR,fr'); check((await at()).lang === 'en', 'a language the game does not speak: English');
   await phoneSpeaks('fr-FR,fr,he'); check((await at()).lang === 'he', 'French first and Hebrew second: Hebrew');
   // a choice wins over the phone, at once and after a reload, and also after a reset
-  const a = await run(`${now}${pick('en')}return{...now(),st}`); check(a.lang === 'en' && a.dir === 'ltr' && a.on === 'en' && a.st === 'Settings' && /level 1/.test(a.play), 'English chosen: ' + JSON.stringify(a));
+  const a = await run(`${now}${pick('en')}return{...now(),st}`); check(a.lang === 'en' && a.dir === 'ltr' && a.on === 'en' && a.st === 'Settings' && a.app === 'manifest-en.webmanifest' && a.name === 'The Owl' && /level 1/.test(a.play), 'English chosen: ' + JSON.stringify(a));
   check((await at()).lang === 'en', 'the choice is kept');
   const b = await run(`${now}$('settings').click();$('reset').click();$('reset').click();await sleep(400);return now()`); check(b.lang === 'en' && b.on === 'en', 'a reset does not touch the language: ' + JSON.stringify(b));
-  const c = await run(`${now}${pick('')}return now()`); check(c.lang === 'he' && c.on === '', 'back to the language of the phone: ' + JSON.stringify(c));
+  const c = await run(`${now}${pick('')}return now()`); check(c.lang === 'he' && c.on === '' && c.app === 'manifest.webmanifest' && c.name === 'הינשוף', 'back to the language of the phone: ' + JSON.stringify(c));
   // the phone changes its language while the game is open, in the middle of a level
   const d = await run(`$('h-car').click();await sleep(500);if(!$('tut').hidden)$('tut-skip').click();await sleep(700);await dbl(solveScreen().sol[0]);return{lbl:$('g-lbl').textContent,score:$('score').textContent,o:cellsEl().filter(c=>c.dataset.v==='o').length}`);
   await phoneSpeaks('en-US,en');

@@ -19,10 +19,11 @@ const KEY='owl-grove-v1';
 /* the language: what the player chose in the settings, or else the first language of the device that the game speaks, or else English.
    Set here, before anything is drawn, so the page never turns around in front of the player. (iw is an old name of Hebrew.) */
 const deviceLang=()=>{for(const l of navigator.languages?.length?navigator.languages:[navigator.language||'']){if(/^(he|iw)\b/i.test(l))return'he';if(/^en\b/i.test(l))return'en'}return'en'};
-const pageLang=l=>{const d=document.documentElement;d.lang=l;d.dir=l==='he'?'rtl':'ltr'};
+const pageLang=l=>{const d=document.documentElement,he=l==='he',q=s=>document.querySelector(s);d.lang=l;d.dir=he?'rtl':'ltr';
+  q('link[rel=manifest]')?.setAttribute('href',he?'manifest.webmanifest':'manifest-en.webmanifest'); // the name the game is installed under
+  const m=q('meta[name=apple-mobile-web-app-title]');m.content=m.content.replace(/הינשוף|The Owl/,he?'הינשוף':'The Owl')};
 {let l='';try{l=JSON.parse(localStorage.getItem(KEY)||'{}').lang}catch(e){}
   l=l==='he'||l==='en'?l:deviceLang();pageLang(l);
-  if(l==='en'){document.querySelector('link[rel=manifest]')?.setAttribute('href','manifest-en.webmanifest');const m=document.querySelector('meta[name=apple-mobile-web-app-title]');m.content=m.content.replace('הינשוף','The Owl')}
   for(const f of l==='he'?['he','la']:['la'])document.head.insertAdjacentHTML('beforeend',`<link rel="preload" as="font" type="font/woff2" href="assets/fonts/fredoka-${f}.woff2" crossorigin>`)}
 </script>
 <style>
